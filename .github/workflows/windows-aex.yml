@@ -4,7 +4,8 @@ on:
   push:
     branches: [ main ]
     paths:
-      - 'CRTPixel_Stage3_CPP_Progress_2026-11-29_v7.zip'
+      - 'CRTPixel_Stage3_Port/**'
+      - '.github/workflows/windows-aex.yml'
 permissions:
   contents: write
 jobs:
@@ -21,14 +22,12 @@ jobs:
         with:
           arch: x64
       - uses: lukka/get-cmake@latest
-      - name: Extract complete CRTPixel source and staged AE SDK
+      - name: Verify checked-in CRTPixel source and AE SDK
         shell: pwsh
         run: |
-          $archive = Join-Path $env:GITHUB_WORKSPACE 'CRTPixel_Stage3_CPP_Progress_2026-11-29_v7.zip'
-          if (-not (Test-Path $archive)) { throw "Missing source archive: $archive" }
-          Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $env:RUNNER_TEMP 'crtpixel-source') -Force
-          $project = Join-Path $env:RUNNER_TEMP 'crtpixel-source/CRTPixel_Stage3_Port'
-          if (-not (Test-Path (Join-Path $project 'CMakeLists.txt'))) { throw 'CRTPixel source root was not found in the archive.' }
+          $project = Join-Path $env:GITHUB_WORKSPACE 'CRTPixel_Stage3_Port'
+          if (-not (Test-Path (Join-Path $project 'CMakeLists.txt'))) { throw "Missing CRTPixel_Stage3_Port/CMakeLists.txt" }
+          if (-not (Test-Path (Join-Path $project 'tools/build_windows.ps1'))) { throw "Missing Windows build script" }
           "CRTPX_PROJECT=$project" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Build AEX and run native tests
         shell: pwsh
