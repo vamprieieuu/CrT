@@ -27,7 +27,10 @@ const slotCount = slotBlock ? (slotBlock[1].match(/^\s*\{/gm) || []).length : 0;
 check(slotCount > 0, 'generated AE parameter slot table is present');
 check(/P_COUNT\s*=\s*P_CTRL_BASE\s*\+\s*crtpixel_ae_ui::kParamSlotCount/.test(cpp), 'P_COUNT is derived from the generated slot count');
 check(/static_assert\(P_COUNT\s*==\s*3\s*\+\s*crtpixel_ae_ui::kParamSlotCount/.test(cpp), 'compile-time parameter array count contract is present');
-check(/A_long\s+registeredParams\s*=\s*0/.test(cpp) && /\+\+registeredParams/.test(cpp) && /out->num_params\s*=\s*registeredParams/.test(cpp), 'ParamsSetup counts every successfully registered parameter and reports that exact count');
+check(/A_long\s+registeredParams\s*=\s*in_data->num_params/.test(cpp), 'ParamsSetup starts with AE implicit primary-layer parameter count');
+const paramsSetup = cpp.match(/static PF_Err ParamsSetup\([\s\S]*?\n}\n/);
+check(!!paramsSetup && !/PF_ADD_LAYER/.test(paramsSetup[0]), 'ParamsSetup does not register a duplicate explicit Input layer');
+check(/\+\+registeredParams/.test(cpp) && /out->num_params\s*=\s*registeredParams/.test(cpp), 'ParamsSetup counts explicit parameters on top of AE implicit parameter and reports exact total');
 check(/registeredParams\s*!=\s*P_COUNT/.test(cpp), 'ParamsSetup rejects an internal parameter-count mismatch');
 let failed = false;
 for (const [ok, label] of checks) {

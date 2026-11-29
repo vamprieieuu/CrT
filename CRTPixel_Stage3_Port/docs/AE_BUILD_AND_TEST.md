@@ -41,3 +41,8 @@ Copy `CrT.aex` to the user's After Effects Plug-ins folder, for example:
 `Adobe After Effects 2023/Support Files/Plug-ins/CrT/CrT.aex`
 
 Restart After Effects, add **CrT**, select any thumbnail in the 7-column gallery, adjust the displayed custom controls, and test still frames, alpha footage, 8/16-bpc projects, preview playback, and render queue output. If AE rejects the binary, collect the exact build log and AE version rather than changing the source blindly.
+
+
+### Parameter-count mismatch root cause and correction
+
+The AE SDK's `PF_Cmd_PARAMS_SETUP` input block already includes the implicit primary layer at parameter index 0. The adapter previously registered another explicit `Input` layer while its parameter-index constants treated index 0 as the implicit source, shifting all later indices and setting `out->num_params` one lower than the SDK's actual add-param call count. The corrected adapter uses the implicit layer at index 0, removes the duplicate `PF_ADD_LAYER`, initializes its count from `in_data->num_params`, and appends only the popup, Drawbot control and hidden parameter slots. The expected total is `1 + 1 + 1 + 182 = 185`.

@@ -91,11 +91,12 @@ static PF_Err addHiddenColor(PF_InData* in_data,PF_ParamDef& d,const char* name,
 static PF_Err About(PF_OutData*out){std::snprintf(out->return_msg,sizeof(out->return_msg),"CrT %d.%d\r50 looks - Photoshop-style preset browser and custom controls",CRTPX_MAJOR,CRTPX_MINOR);return PF_Err_NONE;}
 static PF_Err GlobalSetup(PF_OutData*out){out->my_version=PF_VERSION(CRTPX_MAJOR,CRTPX_MINOR,CRTPX_BUG,CRTPX_STAGE,CRTPX_BUILD);out->out_flags=PF_OutFlag_DEEP_COLOR_AWARE|PF_OutFlag_CUSTOM_UI;out->out_flags2=PF_OutFlag2_SUPPORTS_THREADED_RENDERING|PF_OutFlag2_SUPPORTS_SMART_RENDER|PF_OutFlag2_FLOAT_COLOR_AWARE;return PF_Err_NONE;}
 static PF_Err ParamsSetup(PF_InData* in_data, PF_OutData* out) {
- A_long registeredParams = 0;
+ // AE supplies the primary input layer implicitly at index 0. Its count is
+ // already present in in_data->num_params and MUST be included in out->num_params.
+ // Do not register a second explicit Input layer: that shifts every later
+ // parameter index and makes the host's add_param call count disagree.
+ A_long registeredParams = in_data->num_params;
  PF_ParamDef def;
- AEFX_CLR_STRUCT(def);
- PF_ADD_LAYER("Input", PF_LayerDefault_MYSELF, 0);
- ++registeredParams;
  AEFX_CLR_STRUCT(def);
  def.ui_flags = PF_PUI_INVISIBLE;
  PF_ADD_POPUP("Effect", crtpixel_ae_ui::kEffectCount, 1, crtpixel_ae_ui::kEffectChoices, ID_EFFECT);
