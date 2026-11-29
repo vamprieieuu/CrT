@@ -388,3 +388,10 @@ static PF_Err SmartRender(PF_InData*in,PF_OutData*out,PF_SmartRenderExtra*extra)
  PF_Err checkin=extra->cb->checkin_layer_pixels(in->effect_ref,0);return err?err:checkin;
 }
 extern "C" DllExport PF_Err EffectMain(PF_Cmd cmd,PF_InData*in,PF_OutData*out,PF_ParamDef*params[],PF_LayerDef*output,void*extra){PF_Err err=PF_Err_NONE;switch(cmd){case PF_Cmd_ABOUT:err=About(out);break;case PF_Cmd_GLOBAL_SETUP:err=GlobalSetup(in,out);break;case PF_Cmd_PARAMS_SETUP:err=ParamsSetup(in,out);break;case PF_Cmd_EVENT:err=HandleEvent(in,out,params,reinterpret_cast<PF_EventExtra*>(extra));break;case PF_Cmd_RENDER:err=Render(in,out,params,output);break;case PF_Cmd_SMART_PRE_RENDER:err=SmartPreRender(in,out,reinterpret_cast<PF_PreRenderExtra*>(extra));break;case PF_Cmd_SMART_RENDER:err=SmartRender(in,out,reinterpret_cast<PF_SmartRenderExtra*>(extra));break;default:break;}return err;}
+
+
+// Match the known-good Knitwear SDK entry/export layout supplied in the project library.
+extern "C" DllExport int PluginDataEntryFunction2(void* inPtr, void* outPtr, int inFlags, int inReserved) {
+    (void)inPtr; (void)outPtr; (void)inFlags; (void)inReserved;
+    return 0;
+}
