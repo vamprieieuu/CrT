@@ -17,7 +17,7 @@ if (-not (Test-Path -LiteralPath $InputR -PathType Leaf)) { throw "PiPL resource
 
 # Invoke cl.exe directly from PowerShell. Avoid cmd.exe redirection and nested
 # quoting, which breaks on runner paths containing spaces.
-$Preprocessed = & $Compiler /nologo "/I$SdkHeaders" /EP $InputR
+$Preprocessed = & $Compiler /nologo "/I$SdkHeaders" /D AE_OS_WIN=1 /D AE_PROC_INTELx64=1 /EP $InputR
 if ($LASTEXITCODE -ne 0) { throw "MSVC PiPL preprocessing failed: $LASTEXITCODE" }
 [System.IO.File]::WriteAllText($Rr, (($Preprocessed -join [Environment]::NewLine) + [Environment]::NewLine), [System.Text.Encoding]::ASCII)
 
