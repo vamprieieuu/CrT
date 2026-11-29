@@ -95,7 +95,7 @@ static PF_Err ParamsSetup(PF_InData*in_data,PF_OutData*out){
  }
  PF_CustomUIInfo ci; AEFX_CLR_STRUCT(ci); ci.events=PF_CustomEFlag_EFFECT; ci.comp_ui_width=ci.comp_ui_height=0;ci.layer_ui_width=ci.layer_ui_height=0;ci.preview_ui_width=ci.preview_ui_height=0;
  if(!in_data->inter.register_ui)return PF_Err_BAD_CALLBACK_PARAM;
- err=(*(in->inter.register_ui))(in_data->effect_ref,&ci);
+ err=(*(in_data->inter.register_ui))(in_data->effect_ref,&ci);
  out->num_params=P_COUNT; return err;
 }
 
