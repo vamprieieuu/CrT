@@ -1,0 +1,57 @@
+name: CRTPixel Windows x64 AEX
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'CRTPixel_Stage3_CPP_Progress_2026-11-29_v7.zip'
+permissions:
+  contents: write
+jobs:
+  build:
+    name: Build and verify CRTPixel.aex (MSVC x64)
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - uses: lukka/get-cmake@latest
+      - name: Extract complete CRTPixel source and staged AE SDK
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:GITHUB_WORKSPACE 'CRTPixel_Stage3_CPP_Progress_2026-11-29_v7.zip'
+          if (-not (Test-Path $archive)) { throw "Missing source archive: $archive" }
+          Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $env:RUNNER_TEMP 'crtpixel-source') -Force
+          $project = Join-Path $env:RUNNER_TEMP 'crtpixel-source/CRTPixel_Stage3_Port'
+          if (-not (Test-Path (Join-Path $project 'CMakeLists.txt'))) { throw 'CRTPixel source root was not found in the archive.' }
+          "CRTPX_PROJECT=$project" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build AEX and run native tests
+        shell: pwsh
+        run: |
+          & "$env:CRTPX_PROJECT/tools/build_windows.ps1"
+          if ($LASTEXITCODE -ne 0) { throw "CRTPixel Windows build failed: $LASTEXITCODE" }
+          $built = Join-Path $env:CRTPX_PROJECT 'CRTPixel.aex'
+          if (-not (Test-Path $built -PathType Leaf)) { throw 'CRTPixel.aex was not produced.' }
+          Copy-Item -LiteralPath $built -Destination (Join-Path $env:GITHUB_WORKSPACE 'CRTPixel.aex') -Force
+      - name: Verify the one-file deliverable
+        shell: pwsh
+        run: |
+          $aex = Join-Path $env:GITHUB_WORKSPACE 'CRTPixel.aex'
+          if (-not (Test-Path $aex -PathType Leaf)) { throw 'Missing root CRTPixel.aex.' }
+          if ((Get-Item $aex).Length -lt 65536) { throw 'CRTPixel.aex is unexpectedly small.' }
+          Get-FileHash $aex -Algorithm SHA256
+      - name: Publish the bare AEX as a GitHub Release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: crtpixel-build-${{ github.run_number }}-${{ github.run_attempt }}
+          name: CRTPixel AEX build ${{ github.run_number }}
+          draft: false
+          prerelease: true
+          generate_release_notes: false
+          fail_on_unmatched_files: true
+          files: CRTPixel.aex
