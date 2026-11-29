@@ -7,6 +7,9 @@ const core = fs.readFileSync(p.join(root, 'src/pipeline.cpp'), 'utf8');
 const checks = [
   ['Smart Render advertised', /PF_OutFlag2_SUPPORTS_SMART_RENDER/.test(ae)],
   ['Float color advertised', /PF_OutFlag2_FLOAT_COLOR_AWARE/.test(ae)],
+  ['ARGB32 explicitly registered', /PF_AddSupportedPixelFormat\(in->effect_ref,PF_PixelFormat_ARGB32\)/.test(ae)],
+  ['ARGB64 explicitly registered', /PF_AddSupportedPixelFormat\(in->effect_ref,PF_PixelFormat_ARGB64\)/.test(ae)],
+  ['ARGB128 explicitly registered', /PF_AddSupportedPixelFormat\(in->effect_ref,PF_PixelFormat_ARGB128\)/.test(ae)],
   ['Threaded rendering advertised', /PF_OutFlag2_SUPPORTS_THREADED_RENDERING/.test(ae)],
   ['Smart pre-render handler', /PF_Cmd_SMART_PRE_RENDER:err=SmartPreRender/.test(ae)],
   ['Smart render handler', /PF_Cmd_SMART_RENDER:err=SmartRender/.test(ae)],
