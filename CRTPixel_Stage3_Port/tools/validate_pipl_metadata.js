@@ -29,7 +29,7 @@ check(/P_COUNT\s*=\s*P_CTRL_BASE\s*\+\s*crtpixel_ae_ui::kParamSlotCount/.test(cp
 check(/static_assert\(P_COUNT\s*==\s*3\s*\+\s*crtpixel_ae_ui::kParamSlotCount/.test(cpp), 'compile-time parameter array count contract is present');
 check(/A_long\s+registeredParams\s*=\s*in_data->num_params/.test(cpp), 'ParamsSetup starts with AE implicit primary-layer parameter count');
 const paramsSetup = cpp.match(/static PF_Err ParamsSetup\([\s\S]*?\n}\n/);
-check(!!paramsSetup && !/\\bPF_ADD_LAYER\\s*\\(/.test(paramsSetup[0]), 'ParamsSetup does not register a duplicate explicit Input layer');
+check(!!paramsSetup && !/\bPF_ADD_LAYER\s*\(/.test(paramsSetup[0]), 'ParamsSetup does not register a duplicate explicit Input layer');
 check(/\+\+registeredParams/.test(cpp) && /out->num_params\s*=\s*registeredParams/.test(cpp), 'ParamsSetup counts explicit parameters on top of AE implicit parameter and reports exact total');
 check(/registeredParams\s*!=\s*P_COUNT/.test(cpp), 'ParamsSetup rejects an internal parameter-count mismatch');
 let failed = false;
