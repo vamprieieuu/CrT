@@ -30,6 +30,7 @@
 #include <iomanip>
 #include <limits>
 #include <new>
+#include <stdexcept>
 #include <type_traits>
 #ifdef AE_OS_WIN
 #include <windows.h>
@@ -41,6 +42,12 @@
 #endif
 #include <commdlg.h>
 #endif
+
+// Adobe's deprecated AEGP_SuiteHandler intentionally leaves this policy hook
+// to the plug-in. Keep it explicit so the SDK helper links and fails safely.
+void AEGP_SuiteHandler::MissingSuiteError() const {
+    throw std::runtime_error("CRTPixel: required After Effects suite is unavailable");
+}
 
 #define CRTPX_MAJOR 1
 #define CRTPX_MINOR 1
