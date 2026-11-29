@@ -46,7 +46,7 @@
 // Adobe's deprecated AEGP_SuiteHandler intentionally leaves this policy hook
 // to the plug-in. Keep it explicit so the SDK helper links and fails safely.
 void AEGP_SuiteHandler::MissingSuiteError() const {
-    throw std::runtime_error("CRTPixel: required After Effects suite is unavailable");
+    throw std::runtime_error("CRT: required After Effects suite is unavailable");
 }
 
 #define CRTPX_MAJOR 1
@@ -54,9 +54,11 @@ void AEGP_SuiteHandler::MissingSuiteError() const {
 #define CRTPX_BUG 0
 #define CRTPX_STAGE PF_Stage_DEVELOP
 #define CRTPX_BUILD 2
-#define CRTPX_NAME "CRTPixel Native"
+#define CRTPX_NAME "CRT"
 
 enum { P_INPUT=0, P_EFFECT, P_GALLERY, P_CTRL_BASE, P_COUNT=P_CTRL_BASE+crtpixel_ae_ui::kParamSlotCount };
+static_assert(P_CTRL_BASE == 3, "The three fixed AE parameters must occupy indices 0..2.");
+static_assert(P_COUNT == 3 + crtpixel_ae_ui::kParamSlotCount, "AE parameter array size must include every registered slot.");
 enum { ID_EFFECT=1, ID_GALLERY=2, ID_CTRL_BASE=1000 };
 
 
@@ -86,24 +88,49 @@ static PF_Err addHiddenFloat(PF_InData* in_data,PF_ParamDef& d,const char* name,
 static PF_Err addHiddenColor(PF_InData* in_data,PF_ParamDef& d,const char* name,const char* colorDefault,A_long id) {
  AEFX_CLR_STRUCT(d); d.param_type=PF_Param_COLOR; d.ui_flags=PF_PUI_NO_ECW_UI; PF_STRNNCPY(d.name,name,sizeof(d.name)); unsigned int rgb=parseHex(colorDefault); d.u.cd.value.red=(A_u_char)((rgb>>16)&255);d.u.cd.value.green=(A_u_char)((rgb>>8)&255);d.u.cd.value.blue=(A_u_char)(rgb&255);d.u.cd.value.alpha=255;d.u.cd.dephault=d.u.cd.value;d.uu.id=id;return PF_ADD_PARAM(in_data,-1,&d);
 }
-static PF_Err About(PF_OutData*out){std::snprintf(out->return_msg,sizeof(out->return_msg),"CRTPixel Native %d.%d\r50 looks - Photoshop-style preset browser and custom controls",CRTPX_MAJOR,CRTPX_MINOR);return PF_Err_NONE;}
+static PF_Err About(PF_OutData*out){std::snprintf(out->return_msg,sizeof(out->return_msg),"CRT %d.%d\r50 looks - Photoshop-style preset browser and custom controls",CRTPX_MAJOR,CRTPX_MINOR);return PF_Err_NONE;}
 static PF_Err GlobalSetup(PF_OutData*out){out->my_version=PF_VERSION(CRTPX_MAJOR,CRTPX_MINOR,CRTPX_BUG,CRTPX_STAGE,CRTPX_BUILD);out->out_flags=PF_OutFlag_DEEP_COLOR_AWARE|PF_OutFlag_CUSTOM_UI;out->out_flags2=PF_OutFlag2_SUPPORTS_THREADED_RENDERING|PF_OutFlag2_SUPPORTS_SMART_RENDER|PF_OutFlag2_FLOAT_COLOR_AWARE;return PF_Err_NONE;}
-static PF_Err ParamsSetup(PF_InData*in_data,PF_OutData*out){
- PF_ParamDef def; AEFX_CLR_STRUCT(def); PF_ADD_LAYER("Input",PF_LayerDefault_MYSELF,0);
- AEFX_CLR_STRUCT(def); def.ui_flags=PF_PUI_INVISIBLE; PF_ADD_POPUP("Effect",crtpixel_ae_ui::kEffectCount,1,crtpixel_ae_ui::kEffectChoices,ID_EFFECT);
- // A native custom-control surface: the drawing and interaction are supplied by Drawbot below.
- AEFX_CLR_STRUCT(def); def.flags=PF_ParamFlag_SUPERVISE; def.ui_flags=PF_PUI_CONTROL|PF_PUI_DONT_ERASE_CONTROL; def.ui_width=360; def.ui_height=740; PF_ADD_NULL("CRTPixel Preset Browser",ID_GALLERY);
- PF_Err err=PF_Err_NONE; PF_ParamDef d;
- for(int i=0;i<crtpixel_ae_ui::kParamSlotCount;i++) {
-  const auto& s=crtpixel_ae_ui::kParamSlots[i];
-  if(s.type==crtpixel_ae_ui::ControlType::Color) err=addHiddenColor(in_data,d,s.id,s.colorDefault,ID_CTRL_BASE+i);
-  else { double mn=s.minv,mx=s.maxv;if(s.type==crtpixel_ae_ui::ControlType::Select){mn=0;mx=std::max(0.0,s.maxv);}err=addHiddenFloat(in_data,d,s.id,mn,mx,s.defv,ID_CTRL_BASE+i); }
-  if(err)return err;
+static PF_Err ParamsSetup(PF_InData* in_data, PF_OutData* out) {
+ A_long registeredParams = 0;
+ PF_ParamDef def;
+ AEFX_CLR_STRUCT(def);
+ PF_ADD_LAYER("Input", PF_LayerDefault_MYSELF, 0);
+ ++registeredParams;
+ AEFX_CLR_STRUCT(def);
+ def.ui_flags = PF_PUI_INVISIBLE;
+ PF_ADD_POPUP("Effect", crtpixel_ae_ui::kEffectCount, 1, crtpixel_ae_ui::kEffectChoices, ID_EFFECT);
+ ++registeredParams;
+ AEFX_CLR_STRUCT(def);
+ def.flags = PF_ParamFlag_SUPERVISE;
+ def.ui_flags = PF_PUI_CONTROL | PF_PUI_DONT_ERASE_CONTROL;
+ def.ui_width = 360;
+ def.ui_height = 740;
+ PF_ADD_NULL("CRT Preset Browser", ID_GALLERY);
+ ++registeredParams;
+ PF_Err err = PF_Err_NONE;
+ PF_ParamDef d;
+ for (int i = 0; i < crtpixel_ae_ui::kParamSlotCount; ++i) {
+  const auto& slot = crtpixel_ae_ui::kParamSlots[i];
+  if (slot.type == crtpixel_ae_ui::ControlType::Color) {
+   err = addHiddenColor(in_data, d, slot.id, slot.colorDefault, ID_CTRL_BASE + i);
+  } else {
+   double mn = slot.minv, mx = slot.maxv;
+   if (slot.type == crtpixel_ae_ui::ControlType::Select) { mn = 0; mx = std::max(0.0, slot.maxv); }
+   err = addHiddenFloat(in_data, d, slot.id, mn, mx, slot.defv, ID_CTRL_BASE + i);
+  }
+  if (err) return err;
+  ++registeredParams;
  }
- PF_CustomUIInfo ci; AEFX_CLR_STRUCT(ci); ci.events=PF_CustomEFlag_EFFECT; ci.comp_ui_width=ci.comp_ui_height=0;ci.layer_ui_width=ci.layer_ui_height=0;ci.preview_ui_width=ci.preview_ui_height=0;
- if(!in_data->inter.register_ui)return PF_Err_BAD_CALLBACK_PARAM;
- err=(*(in_data->inter.register_ui))(in_data->effect_ref,&ci);
- out->num_params=P_COUNT; return err;
+ if (registeredParams != P_COUNT) return PF_Err_INTERNAL_STRUCT_DAMAGED;
+ out->num_params = registeredParams;
+ PF_CustomUIInfo ci;
+ AEFX_CLR_STRUCT(ci);
+ ci.events = PF_CustomEFlag_EFFECT;
+ ci.comp_ui_width = ci.comp_ui_height = 0;
+ ci.layer_ui_width = ci.layer_ui_height = 0;
+ ci.preview_ui_width = ci.preview_ui_height = 0;
+ if (!in_data->inter.register_ui) return PF_Err_BAD_CALLBACK_PARAM;
+ return (*(in_data->inter.register_ui))(in_data->effect_ref, &ci);
 }
 
 // ---- Drawbot custom panel -------------------------------------------------
@@ -145,7 +172,7 @@ static PF_Err DrawPanel(PF_InData* in,PF_OutData* out,PF_ParamDef* params[],PF_E
  if(!err&&ev->effect_win.area==PF_EA_CONTROL){
   fillRect(s,supplier,surface,ox,oy,360,740,.055f,.065f,.08f,1.f);
   fillRect(s,supplier,surface,ox,oy,360,27,.09f,.12f,.15f,1.f);
-  drawText(s,supplier,surface,font,"CRTPixel  /  50 CRT STYLES",ox+10,oy+18,.35f,.92f,.90f);
+  drawText(s,supplier,surface,font,"CRT  /  50 CRT STYLES",ox+10,oy+18,.35f,.92f,.90f);
   const int hoverState=(int)(*ev->contextH)->plugin_state[3];const int hoverIndex=hoverState<0?-1:hoverState/8;
   if(hoverIndex>=0&&hoverIndex<crtpixel_ae_ui::kEffectCount)drawText(s,supplier,surface,font,crtpixel_ae_ui::kEffects[hoverIndex].name,ox+245,oy+18,.76f,.88f,.88f);
   auto* context=*ev->contextH; int selected=selectedEffect(params);

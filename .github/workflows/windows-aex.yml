@@ -44,7 +44,7 @@ jobs:
         shell: pwsh
         run: |
           & "$env:CRTPX_PROJECT/tools/build_windows.ps1"
-          if ($LASTEXITCODE -ne 0) { throw "CRTPixel Windows build failed: $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "CRT Windows build failed: $LASTEXITCODE" }
           $built = Join-Path $env:CRTPX_PROJECT 'CRT.aex'
           if (-not (Test-Path $built -PathType Leaf)) { throw 'CRT.aex was not produced.' }
           Copy-Item -LiteralPath $built -Destination (Join-Path $env:GITHUB_WORKSPACE 'CRT.aex') -Force
