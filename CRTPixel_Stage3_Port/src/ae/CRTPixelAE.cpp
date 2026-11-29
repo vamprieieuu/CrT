@@ -310,12 +310,12 @@ template<class Pixel,class Channel> static PF_Err renderTypedWorld(
     q.red=channel(result.r[i]);q.green=channel(result.g[i]);q.blue=channel(result.b[i]);row[x]=q;}}
  }catch(...){return PF_Err_INTERNAL_STRUCT_DAMAGED;}return PF_Err_NONE;
 }
-static PF_Err Render(PF_InData*in,PF_ParamDef*params[],PF_LayerDef*out){
+static PF_Err Render(PF_InData*in,PF_OutData*out_data,PF_ParamDef*params[],PF_LayerDef*out){
  auto*src=reinterpret_cast<PF_EffectWorld*>(&params[P_INPUT]->u.ld);
  if(!src||!out)return PF_Err_BAD_CALLBACK_PARAM;
  // Do not infer the format from PF_WORLD_IS_DEEP: that flag distinguishes
  // 8/16-bpc integer worlds only and would misread a 32-bpc float world as 8-bpc.
- AEFX_SuiteScoper<PF_WorldSuite2> worldSuite(in,kPFWorldSuite,kPFWorldSuiteVersion2,nullptr);
+ AEFX_SuiteScoper<PF_WorldSuite2> worldSuite(in,kPFWorldSuite,kPFWorldSuiteVersion2,out_data);
  PF_PixelFormat srcFormat=PF_PixelFormat_INVALID,dstFormat=PF_PixelFormat_INVALID;
  PF_Err err=worldSuite->PF_GetPixelFormat(src,&srcFormat);if(err)return err;
  err=worldSuite->PF_GetPixelFormat(out,&dstFormat);if(err)return err;
@@ -371,4 +371,4 @@ static PF_Err SmartRender(PF_InData*in,PF_OutData*out,PF_SmartRenderExtra*extra)
  }}
  PF_Err checkin=extra->cb->checkin_layer_pixels(in->effect_ref,0);return err?err:checkin;
 }
-extern "C" DllExport PF_Err EffectMain(PF_Cmd cmd,PF_InData*in,PF_OutData*out,PF_ParamDef*params[],PF_LayerDef*output,void*extra){PF_Err err=PF_Err_NONE;switch(cmd){case PF_Cmd_ABOUT:err=About(out);break;case PF_Cmd_GLOBAL_SETUP:err=GlobalSetup(out);break;case PF_Cmd_PARAMS_SETUP:err=ParamsSetup(in,out);break;case PF_Cmd_EVENT:err=HandleEvent(in,out,params,reinterpret_cast<PF_EventExtra*>(extra));break;case PF_Cmd_RENDER:err=Render(in,params,output);break;case PF_Cmd_SMART_PRE_RENDER:err=SmartPreRender(in,out,reinterpret_cast<PF_PreRenderExtra*>(extra));break;case PF_Cmd_SMART_RENDER:err=SmartRender(in,out,reinterpret_cast<PF_SmartRenderExtra*>(extra));break;default:break;}return err;}
+extern "C" DllExport PF_Err EffectMain(PF_Cmd cmd,PF_InData*in,PF_OutData*out,PF_ParamDef*params[],PF_LayerDef*output,void*extra){PF_Err err=PF_Err_NONE;switch(cmd){case PF_Cmd_ABOUT:err=About(out);break;case PF_Cmd_GLOBAL_SETUP:err=GlobalSetup(out);break;case PF_Cmd_PARAMS_SETUP:err=ParamsSetup(in,out);break;case PF_Cmd_EVENT:err=HandleEvent(in,out,params,reinterpret_cast<PF_EventExtra*>(extra));break;case PF_Cmd_RENDER:err=Render(in,out,params,output);break;case PF_Cmd_SMART_PRE_RENDER:err=SmartPreRender(in,out,reinterpret_cast<PF_PreRenderExtra*>(extra));break;case PF_Cmd_SMART_RENDER:err=SmartRender(in,out,reinterpret_cast<PF_SmartRenderExtra*>(extra));break;default:break;}return err;}
