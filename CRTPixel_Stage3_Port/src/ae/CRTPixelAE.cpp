@@ -125,7 +125,13 @@ static std::string valueText(PF_ParamDef* p,const crtpixel_ae_ui::EffectControl&
  std::ostringstream o;o<<std::fixed<<std::setprecision(c.step<1?1:0)<<p->u.fs_d.value;if(c.unit&&*c.unit)o<<c.unit;return o.str();
 }
 static void invalidateCustomUI(PF_InData* in,PF_EventExtra* ev) {
- AEGP_SuiteHandler suites(in->pica_basicP);PF_Rect inval(ev->effect_win.current_frame);suites.AppSuite4()->PF_InvalidateRect(ev->contextH,&inval);
+ try {
+  AEGP_SuiteHandler suites(in->pica_basicP);
+  auto* app=suites.AppSuite4();
+  if(app){PF_Rect inval(ev->effect_win.current_frame);(void)app->PF_InvalidateRect(ev->contextH,&inval);}
+ } catch (...) {
+  // UI invalidation is best-effort; never allow a suite exception across AE's C ABI.
+ }
 }
 static PF_Err DrawPanel(PF_InData* in,PF_OutData* out,PF_ParamDef* params[],PF_EventExtra* ev) {
  if(!ev->contextH)return PF_Err_NONE;
