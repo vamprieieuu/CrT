@@ -81,7 +81,7 @@ static PF_Err addHiddenColor(PF_InData* in,PF_ParamDef& d,const char* name,const
 }
 static PF_Err About(PF_OutData*out){std::snprintf(out->return_msg,sizeof(out->return_msg),"CRTPixel Native %d.%d\r50 looks - Photoshop-style preset browser and custom controls",CRTPX_MAJOR,CRTPX_MINOR);return PF_Err_NONE;}
 static PF_Err GlobalSetup(PF_OutData*out){out->my_version=PF_VERSION(CRTPX_MAJOR,CRTPX_MINOR,CRTPX_BUG,CRTPX_STAGE,CRTPX_BUILD);out->out_flags=PF_OutFlag_DEEP_COLOR_AWARE|PF_OutFlag_CUSTOM_UI;out->out_flags2=PF_OutFlag2_SUPPORTS_THREADED_RENDERING|PF_OutFlag2_SUPPORTS_SMART_RENDER|PF_OutFlag2_FLOAT_COLOR_AWARE;return PF_Err_NONE;}
-static PF_Err ParamsSetup(PF_InData*in,PF_OutData*out){
+static PF_Err ParamsSetup(PF_InData*in_data,PF_OutData*out){
  PF_ParamDef def; AEFX_CLR_STRUCT(def); PF_ADD_LAYER("Input",PF_LayerDefault_MYSELF,0);
  AEFX_CLR_STRUCT(def); def.ui_flags=PF_PUI_INVISIBLE; PF_ADD_POPUP("Effect",crtpixel_ae_ui::kEffectCount,1,crtpixel_ae_ui::kEffectChoices,ID_EFFECT);
  // A native custom-control surface: the drawing and interaction are supplied by Drawbot below.
@@ -89,13 +89,13 @@ static PF_Err ParamsSetup(PF_InData*in,PF_OutData*out){
  PF_Err err=PF_Err_NONE; PF_ParamDef d;
  for(int i=0;i<crtpixel_ae_ui::kParamSlotCount;i++) {
   const auto& s=crtpixel_ae_ui::kParamSlots[i];
-  if(s.type==crtpixel_ae_ui::ControlType::Color) err=addHiddenColor(in,d,s.id,s.colorDefault,ID_CTRL_BASE+i);
-  else { double mn=s.minv,mx=s.maxv;if(s.type==crtpixel_ae_ui::ControlType::Select){mn=0;mx=std::max(0.0,s.maxv);}err=addHiddenFloat(in,d,s.id,mn,mx,s.defv,ID_CTRL_BASE+i); }
+  if(s.type==crtpixel_ae_ui::ControlType::Color) err=addHiddenColor(in_data,d,s.id,s.colorDefault,ID_CTRL_BASE+i);
+  else { double mn=s.minv,mx=s.maxv;if(s.type==crtpixel_ae_ui::ControlType::Select){mn=0;mx=std::max(0.0,s.maxv);}err=addHiddenFloat(in_data,d,s.id,mn,mx,s.defv,ID_CTRL_BASE+i); }
   if(err)return err;
  }
  PF_CustomUIInfo ci; AEFX_CLR_STRUCT(ci); ci.events=PF_CustomEFlag_EFFECT; ci.comp_ui_width=ci.comp_ui_height=0;ci.layer_ui_width=ci.layer_ui_height=0;ci.preview_ui_width=ci.preview_ui_height=0;
- if(!in->inter.register_ui)return PF_Err_BAD_CALLBACK_PARAM;
- err=(*(in->inter.register_ui))(in->effect_ref,&ci);
+ if(!in_data->inter.register_ui)return PF_Err_BAD_CALLBACK_PARAM;
+ err=(*(in->inter.register_ui))(in_data->effect_ref,&ci);
  out->num_params=P_COUNT; return err;
 }
 
