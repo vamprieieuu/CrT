@@ -71,12 +71,12 @@ static void applyEffectDefaults(PF_ParamDef* params[],int effectIndex) {
  params[P_EFFECT]->u.pd.value=effectIndex+1; params[P_EFFECT]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;
 }
 
-static PF_Err addHiddenFloat(PF_InData* in,PF_ParamDef& d,const char* name,double mn,double mx,double defv,A_long id) {
+static PF_Err addHiddenFloat(PF_InData* in_data,PF_ParamDef& d,const char* name,double mn,double mx,double defv,A_long id) {
  AEFX_CLR_STRUCT(d); d.param_type=PF_Param_FLOAT_SLIDER; d.flags=0; d.ui_flags=PF_PUI_NO_ECW_UI; PF_STRNNCPY(d.name,name,sizeof(d.name));
  d.u.fs_d.valid_min=mn; d.u.fs_d.valid_max=mx; d.u.fs_d.slider_min=mn; d.u.fs_d.slider_max=mx; d.u.fs_d.value=defv; d.u.fs_d.dephault=(PF_FpShort)defv; d.u.fs_d.precision=PF_Precision_TENTHS; d.u.fs_d.display_flags=0; d.u.fs_d.curve_tolerance=AEFX_AUDIO_DEFAULT_CURVE_TOLERANCE; d.uu.id=id;
- return PF_ADD_PARAM(in,-1,&d);
+ return PF_ADD_PARAM(in_data,-1,&d);
 }
-static PF_Err addHiddenColor(PF_InData* in,PF_ParamDef& d,const char* name,const char* colorDefault,A_long id) {
+static PF_Err addHiddenColor(PF_InData* in_data,PF_ParamDef& d,const char* name,const char* colorDefault,A_long id) {
  AEFX_CLR_STRUCT(d); d.param_type=PF_Param_COLOR; d.ui_flags=PF_PUI_NO_ECW_UI; PF_STRNNCPY(d.name,name,sizeof(d.name)); unsigned int rgb=parseHex(colorDefault); d.u.cd.value.red=(A_u_char)((rgb>>16)&255);d.u.cd.value.green=(A_u_char)((rgb>>8)&255);d.u.cd.value.blue=(A_u_char)(rgb&255);d.u.cd.value.alpha=255;d.u.cd.dephault=d.u.cd.value;d.uu.id=id;return PF_ADD_PARAM(in,-1,&d);
 }
 static PF_Err About(PF_OutData*out){std::snprintf(out->return_msg,sizeof(out->return_msg),"CRTPixel Native %d.%d\r50 looks - Photoshop-style preset browser and custom controls",CRTPX_MAJOR,CRTPX_MINOR);return PF_Err_NONE;}
