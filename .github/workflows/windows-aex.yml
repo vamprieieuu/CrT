@@ -7,7 +7,6 @@ on:
       - build/windows-aex
     paths:
       - 'CRTPixel_Source_*.zip'
-      - '.github/workflows/windows-aex.yml'
 
 permissions:
   contents: write
