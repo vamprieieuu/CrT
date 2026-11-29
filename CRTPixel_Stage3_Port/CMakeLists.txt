@@ -61,7 +61,7 @@ if(WIN32)
         -OutputRc "${CRTPX_PIPL_RC}"
       DEPENDS "${CRTPX_PIPL_R}" "${CRTPX_PIPL_SCRIPT}" VERBATIM)
     set_source_files_properties("${CRTPX_PIPL_RC}" PROPERTIES GENERATED TRUE)
-    add_library(crtpixel_ae MODULE src/ae/CRTPixelAE.cpp src/ae/AEFX_SuiteHelper.cpp "${CRTPX_AE_SDK_ROOT}/Util/AEGP_SuiteHandler.cpp" "${CRTPX_PIPL_RC}")
+    add_library(crtpixel_ae SHARED src/ae/CRTPixelAE.cpp src/ae/AEFX_SuiteHelper.cpp src/ae/CrT.def "${CRTPX_AE_SDK_ROOT}/Util/AEGP_SuiteHandler.cpp" "${CRTPX_PIPL_RC}")
     target_include_directories(crtpixel_ae PRIVATE
       "${CRTPX_AE_SDK_ROOT}/Headers" "${CRTPX_AE_SDK_ROOT}/Headers/SP"
       "${CRTPX_AE_SDK_ROOT}/Headers/Win" "${CRTPX_AE_SDK_ROOT}/Util"
@@ -70,6 +70,9 @@ if(WIN32)
     target_compile_definitions(crtpixel_ae PRIVATE AE_OS_WIN=1 AE_PROC_INTELx64=1)
     target_compile_options(crtpixel_ae PRIVATE /W4 /EHsc /permissive- /fp:precise)
     target_link_libraries(crtpixel_ae PRIVATE crtpixel_core comdlg32)
+    if(MSVC)
+      target_link_options(crtpixel_ae PRIVATE "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/src/ae/CrT.def" /MANIFEST:NO)
+    endif()
     set_target_properties(crtpixel_ae PROPERTIES PREFIX "" SUFFIX ".aex" OUTPUT_NAME "CrT")
   else()
     message(STATUS "After Effects SDK not found; portable core only")
