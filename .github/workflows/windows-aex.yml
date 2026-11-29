@@ -1,4 +1,5 @@
 name: CRTPixel Windows x64 AEX
+run-name: CRTPixel Windows x64 build #${{ github.run_number }} attempt #${{ github.run_attempt }}
 on:
   workflow_dispatch:
   push:
@@ -29,6 +30,16 @@ jobs:
           if (-not (Test-Path (Join-Path $project 'CMakeLists.txt'))) { throw "Missing CRTPixel_Stage3_Port/CMakeLists.txt" }
           if (-not (Test-Path (Join-Path $project 'tools/build_windows.ps1'))) { throw "Missing Windows build script" }
           "CRTPX_PROJECT=$project" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Verify After Effects SDK inputs
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:CRTPX_PROJECT 'extern/AfterEffectsSDK/Examples'
+          $required = @('Headers/AE_Effect.h','Util/AEGP_SuiteHandler.cpp','Resources/PiPLtool.exe')
+          foreach ($item in $required) {
+            $path = Join-Path $sdk $item
+            if (-not (Test-Path $path -PathType Leaf)) { throw "Missing required AE SDK input: $path" }
+            Write-Host "SDK_OK $item"
+          }
       - name: Build AEX and run native tests
         shell: pwsh
         run: |
@@ -44,6 +55,13 @@ jobs:
           if (-not (Test-Path $aex -PathType Leaf)) { throw 'Missing root CRTPixel.aex.' }
           if ((Get-Item $aex).Length -lt 65536) { throw 'CRTPixel.aex is unexpectedly small.' }
           Get-FileHash $aex -Algorithm SHA256
+      - name: Upload bare AEX build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CRTPixel-aex-windows-x64
+          path: CRTPixel.aex
+          if-no-files-found: error
+          retention-days: 14
       - name: Publish the bare AEX as a GitHub Release asset
         uses: softprops/action-gh-release@v2
         with:
