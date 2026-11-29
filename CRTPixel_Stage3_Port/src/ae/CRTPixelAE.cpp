@@ -89,7 +89,23 @@ static PF_Err addHiddenColor(PF_InData* in_data,PF_ParamDef& d,const char* name,
  AEFX_CLR_STRUCT(d); d.param_type=PF_Param_COLOR; d.ui_flags=PF_PUI_NO_ECW_UI; PF_STRNNCPY(d.name,name,sizeof(d.name)); unsigned int rgb=parseHex(colorDefault); d.u.cd.value.red=(A_u_char)((rgb>>16)&255);d.u.cd.value.green=(A_u_char)((rgb>>8)&255);d.u.cd.value.blue=(A_u_char)(rgb&255);d.u.cd.value.alpha=255;d.u.cd.dephault=d.u.cd.value;d.uu.id=id;return PF_ADD_PARAM(in_data,-1,&d);
 }
 static PF_Err About(PF_OutData*out){std::snprintf(out->return_msg,sizeof(out->return_msg),"CrT %d.%d\r50 looks - Photoshop-style preset browser and custom controls",CRTPX_MAJOR,CRTPX_MINOR);return PF_Err_NONE;}
-static PF_Err GlobalSetup(PF_OutData*out){out->my_version=PF_VERSION(CRTPX_MAJOR,CRTPX_MINOR,CRTPX_BUG,CRTPX_STAGE,CRTPX_BUILD);out->out_flags=PF_OutFlag_DEEP_COLOR_AWARE|PF_OutFlag_CUSTOM_UI;out->out_flags2=PF_OutFlag2_SUPPORTS_THREADED_RENDERING|PF_OutFlag2_SUPPORTS_SMART_RENDER|PF_OutFlag2_FLOAT_COLOR_AWARE;return PF_Err_NONE;}
+static PF_Err GlobalSetup(PF_InData*in,PF_OutData*out){
+ out->my_version=PF_VERSION(CRTPX_MAJOR,CRTPX_MINOR,CRTPX_BUG,CRTPX_STAGE,CRTPX_BUILD);
+ out->out_flags=PF_OutFlag_DEEP_COLOR_AWARE|PF_OutFlag_CUSTOM_UI;
+ out->out_flags2=PF_OutFlag2_SUPPORTS_THREADED_RENDERING|PF_OutFlag2_SUPPORTS_SMART_RENDER|PF_OutFlag2_FLOAT_COLOR_AWARE;
+ // The capability flags alone are not sufficient for the modern pixel-format
+ // negotiation path. Explicitly register every CPU format implemented by both
+ // Legacy Render and Smart Render, otherwise AE can report "Unsupported Pixel Format".
+ void* suitePtr=nullptr;
+ PF_Err err=AEFX_AcquireSuite(in,out,kPFPixelFormatSuite,kPFPixelFormatSuiteVersion2,nullptr,&suitePtr);
+ if(err)return err;
+ auto* pixelFormats=static_cast<PF_PixelFormatSuite2*>(suitePtr);
+ err=pixelFormats->PF_AddSupportedPixelFormat(in->effect_ref,PF_PixelFormat_ARGB32);
+ if(!err)err=pixelFormats->PF_AddSupportedPixelFormat(in->effect_ref,PF_PixelFormat_ARGB64);
+ if(!err)err=pixelFormats->PF_AddSupportedPixelFormat(in->effect_ref,PF_PixelFormat_ARGB128);
+ PF_Err releaseErr=AEFX_ReleaseSuite(in,out,kPFPixelFormatSuite,kPFPixelFormatSuiteVersion2,nullptr);
+ return err?err:releaseErr;
+}
 static PF_Err ParamsSetup(PF_InData* in_data, PF_OutData* out) {
  // AE supplies the primary input layer implicitly at index 0. Its count is
  // already present in in_data->num_params and MUST be included in out->num_params.
@@ -371,4 +387,4 @@ static PF_Err SmartRender(PF_InData*in,PF_OutData*out,PF_SmartRenderExtra*extra)
  }}
  PF_Err checkin=extra->cb->checkin_layer_pixels(in->effect_ref,0);return err?err:checkin;
 }
-extern "C" DllExport PF_Err EffectMain(PF_Cmd cmd,PF_InData*in,PF_OutData*out,PF_ParamDef*params[],PF_LayerDef*output,void*extra){PF_Err err=PF_Err_NONE;switch(cmd){case PF_Cmd_ABOUT:err=About(out);break;case PF_Cmd_GLOBAL_SETUP:err=GlobalSetup(out);break;case PF_Cmd_PARAMS_SETUP:err=ParamsSetup(in,out);break;case PF_Cmd_EVENT:err=HandleEvent(in,out,params,reinterpret_cast<PF_EventExtra*>(extra));break;case PF_Cmd_RENDER:err=Render(in,out,params,output);break;case PF_Cmd_SMART_PRE_RENDER:err=SmartPreRender(in,out,reinterpret_cast<PF_PreRenderExtra*>(extra));break;case PF_Cmd_SMART_RENDER:err=SmartRender(in,out,reinterpret_cast<PF_SmartRenderExtra*>(extra));break;default:break;}return err;}
+extern "C" DllExport PF_Err EffectMain(PF_Cmd cmd,PF_InData*in,PF_OutData*out,PF_ParamDef*params[],PF_LayerDef*output,void*extra){PF_Err err=PF_Err_NONE;switch(cmd){case PF_Cmd_ABOUT:err=About(out);break;case PF_Cmd_GLOBAL_SETUP:err=GlobalSetup(in,out);break;case PF_Cmd_PARAMS_SETUP:err=ParamsSetup(in,out);break;case PF_Cmd_EVENT:err=HandleEvent(in,out,params,reinterpret_cast<PF_EventExtra*>(extra));break;case PF_Cmd_RENDER:err=Render(in,out,params,output);break;case PF_Cmd_SMART_PRE_RENDER:err=SmartPreRender(in,out,reinterpret_cast<PF_PreRenderExtra*>(extra));break;case PF_Cmd_SMART_RENDER:err=SmartRender(in,out,reinterpret_cast<PF_SmartRenderExtra*>(extra));break;default:break;}return err;}
