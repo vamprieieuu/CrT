@@ -52,10 +52,16 @@ if(WIN32)
     set(CRTPX_PIPL_RRC "${CMAKE_CURRENT_BINARY_DIR}/CRTPixel_PiPL.rrc")
     set(CRTPX_PIPL_RC "${CMAKE_CURRENT_BINARY_DIR}/CRTPixel_PiPL.rc")
     add_custom_command(OUTPUT "${CRTPX_PIPL_RC}"
-      COMMAND cmd /c "\"${CMAKE_CXX_COMPILER}\" /nologo /I\"${CRTPX_AE_SDK_ROOT}/Headers\" /EP \"${CRTPX_PIPL_R}\" > \"${CRTPX_PIPL_RR}\""
-      COMMAND "${CRTPX_AE_SDK_ROOT}/Resources/PiPLtool.exe" "${CRTPX_PIPL_RR}" "${CRTPX_PIPL_RRC}"
-      COMMAND cmd /c "\"${CMAKE_CXX_COMPILER}\" /nologo /D MSWindows /EP \"${CRTPX_PIPL_RRC}\" > \"${CRTPX_PIPL_RC}\""
-      DEPENDS "${CRTPX_PIPL_R}" VERBATIM)
+      COMMAND "${CMAKE_COMMAND}"
+        "-DCL_EXE=${CMAKE_CXX_COMPILER}"
+        "-DAE_HEADERS=${CRTPX_AE_SDK_ROOT}/Headers"
+        "-DPIPL_TOOL=${CRTPX_AE_SDK_ROOT}/Resources/PiPLtool.exe"
+        "-DINPUT_R=${CRTPX_PIPL_R}"
+        "-DOUTPUT_RR=${CRTPX_PIPL_RR}"
+        "-DOUTPUT_RRC=${CRTPX_PIPL_RRC}"
+        "-DOUTPUT_RC=${CRTPX_PIPL_RC}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/GeneratePiPL.cmake"
+      DEPENDS "${CRTPX_PIPL_R}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/GeneratePiPL.cmake" VERBATIM)
     set_source_files_properties("${CRTPX_PIPL_RC}" PROPERTIES GENERATED TRUE)
     add_library(crtpixel_ae MODULE src/ae/CRTPixelAE.cpp src/ae/AEFX_SuiteHelper.cpp "${CRTPX_AE_SDK_ROOT}/Util/AEGP_SuiteHandler.cpp" "${CRTPX_PIPL_RC}")
     target_include_directories(crtpixel_ae PRIVATE
