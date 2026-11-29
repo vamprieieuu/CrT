@@ -11,7 +11,7 @@ const checks = [
   ['Smart pre-render handler', /PF_Cmd_SMART_PRE_RENDER:err=SmartPreRender/.test(ae)],
   ['Smart render handler', /PF_Cmd_SMART_RENDER:err=SmartRender/.test(ae)],
   ['Float ARGB128 path', /PF_PixelFormat_ARGB128/.test(ae) && /PF_PixelFloat,float/.test(ae)],
-  ['Legacy renderer queries actual pixel formats', /static PF_Err Render\\([\\s\\S]*?PF_GetPixelFormat\\(src,&srcFormat\\)/.test(ae)],
+  ['Legacy renderer queries actual pixel formats', /static PF_Err Render\([\s\S]*?PF_GetPixelFormat\(src,&srcFormat\)/.test(ae)],
   ['Legacy renderer dispatches float ARGB128', /case PF_PixelFormat_ARGB128:return renderTypedWorld<PF_PixelFloat,float>/.test(ae)],
   ['Per-render parameter snapshot', /struct CRTPixelSmartState/.test(ae) && /new\(std::nothrow\) CRTPixelSmartState/.test(ae)],
   ['Source default seed fallback', /ctx\.seed=\(uint32_t\)ep\.get\(\"seed\",1\)/.test(ae)],
