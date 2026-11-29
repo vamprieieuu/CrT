@@ -6,7 +6,7 @@ on:
     paths:
       - 'CRTPixel_Stage3_CPP_Progress_2026-11-29_v7.zip'
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     name: Build and verify CRTPixel.aex (MSVC x64)
@@ -45,11 +45,13 @@ jobs:
           if (-not (Test-Path $aex -PathType Leaf)) { throw 'Missing root CRTPixel.aex.' }
           if ((Get-Item $aex).Length -lt 65536) { throw 'CRTPixel.aex is unexpectedly small.' }
           Get-FileHash $aex -Algorithm SHA256
-      - name: Upload only CRTPixel.aex
-        uses: actions/upload-artifact@v4
+      - name: Publish the bare AEX as a GitHub Release asset
+        uses: softprops/action-gh-release@v2
         with:
-          name: CRTPixel-Windows-x64-AEX
-          path: CRTPixel.aex
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 30
+          tag_name: crtpixel-build-${{ github.run_number }}-${{ github.run_attempt }}
+          name: CRTPixel AEX build ${{ github.run_number }}
+          draft: false
+          prerelease: true
+          generate_release_notes: false
+          fail_on_unmatched_files: true
+          files: CRTPixel.aex
