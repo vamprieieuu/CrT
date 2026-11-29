@@ -9,9 +9,9 @@ const checks = [];
 function check(ok, label) {
   checks.push([!!ok, label]);
 }
-check(/Name\s*\{\s*"CRT"\s*\}/.test(pipl), 'PiPL display name is exactly CRT');
-check(/Category\s*\{\s*"CRT"\s*\}/.test(pipl), 'PiPL category is exactly CRT');
-check(/AE_Effect_Match_Name\s*\{\s*"CRT"\s*\}/.test(pipl), 'PiPL match name is exactly CRT');
+check(/Name\s*\{\s*"CrT"\s*\}/.test(pipl), 'PiPL display name is exactly CrT');
+check(/Category\s*\{\s*"CrT"\s*\}/.test(pipl), 'PiPL category is exactly CrT');
+check(/AE_Effect_Match_Name\s*\{\s*"CrT"\s*\}/.test(pipl), 'PiPL match name is exactly CrT');
 check(!/CRTPixel Native|CRTPixel Preset Browser/.test(cpp + pipl), 'old effect identity is absent from AE entry and PiPL');
 const versionMatch = pipl.match(/AE_Effect_Version\s*\{\s*(\d+)\s*\}/);
 const major = Number((cpp.match(/#define CRTPX_MAJOR\s+(\d+)/) || [])[1]);

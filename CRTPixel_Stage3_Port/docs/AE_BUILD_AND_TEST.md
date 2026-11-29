@@ -12,13 +12,13 @@ From a Developer PowerShell opened at the project root:
 ./tools/build_windows.ps1
 ```
 
-The script configures x64 MSVC, builds the AEX and native tests, runs CTest, and copies the plug-in to the project root as `CRT.aex`.
+The script configures x64 MSVC, builds the AEX and native tests, runs CTest, and copies the plug-in to the project root as `CrT.aex`.
 
-The workflow `.github/workflows/windows-aex.yml` performs the same Windows build in GitHub Actions and publishes the raw `CRT.aex` as a GitHub Release asset (no ZIP artifact).
+The workflow `.github/workflows/windows-aex.yml` performs the same Windows build in GitHub Actions and publishes the raw `CrT.aex` as a GitHub Release asset (no ZIP artifact).
 
 ## Current adapter scope
 
-- One native effect entry named **CRT**.
+- One native effect entry named **CrT**.
 - A Drawbot custom Effect Controls panel with all 50 original CRT JPEG thumbnails visible simultaneously in a 7-column grid. Clicking a thumbnail selects the corresponding renderer.
 - The selected effect displays its original section order and control order from `catalog/effects.catalog.json`.
 - All 1,564 control instances map to 182 typed parameter slots (the source reuses the `structure` ID as both a slider and a select, so those are separate slots).
@@ -36,8 +36,8 @@ The workflow `.github/workflows/windows-aex.yml` performs the same Windows build
 
 ## Install
 
-Copy `CRT.aex` to the user's After Effects Plug-ins folder, for example:
+Copy `CrT.aex` to the user's After Effects Plug-ins folder, for example:
 
-`Adobe After Effects 2023/Support Files/Plug-ins/CRT/CRT.aex`
+`Adobe After Effects 2023/Support Files/Plug-ins/CrT/CrT.aex`
 
-Restart After Effects, add **CRT**, select any thumbnail in the 7-column gallery, adjust the displayed custom controls, and test still frames, alpha footage, 8/16-bpc projects, preview playback, and render queue output. If AE rejects the binary, collect the exact build log and AE version rather than changing the source blindly.
+Restart After Effects, add **CrT**, select any thumbnail in the 7-column gallery, adjust the displayed custom controls, and test still frames, alpha footage, 8/16-bpc projects, preview playback, and render queue output. If AE rejects the binary, collect the exact build log and AE version rather than changing the source blindly.

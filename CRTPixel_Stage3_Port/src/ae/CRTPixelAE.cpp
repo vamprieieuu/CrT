@@ -46,7 +46,7 @@
 // Adobe's deprecated AEGP_SuiteHandler intentionally leaves this policy hook
 // to the plug-in. Keep it explicit so the SDK helper links and fails safely.
 void AEGP_SuiteHandler::MissingSuiteError() const {
-    throw std::runtime_error("CRT: required After Effects suite is unavailable");
+    throw std::runtime_error("CrT: required After Effects suite is unavailable");
 }
 
 #define CRTPX_MAJOR 1
@@ -54,7 +54,7 @@ void AEGP_SuiteHandler::MissingSuiteError() const {
 #define CRTPX_BUG 0
 #define CRTPX_STAGE PF_Stage_DEVELOP
 #define CRTPX_BUILD 2
-#define CRTPX_NAME "CRT"
+#define CRTPX_NAME "CrT"
 
 enum { P_INPUT=0, P_EFFECT, P_GALLERY, P_CTRL_BASE, P_COUNT=P_CTRL_BASE+crtpixel_ae_ui::kParamSlotCount };
 static_assert(P_CTRL_BASE == 3, "The three fixed AE parameters must occupy indices 0..2.");
@@ -88,7 +88,7 @@ static PF_Err addHiddenFloat(PF_InData* in_data,PF_ParamDef& d,const char* name,
 static PF_Err addHiddenColor(PF_InData* in_data,PF_ParamDef& d,const char* name,const char* colorDefault,A_long id) {
  AEFX_CLR_STRUCT(d); d.param_type=PF_Param_COLOR; d.ui_flags=PF_PUI_NO_ECW_UI; PF_STRNNCPY(d.name,name,sizeof(d.name)); unsigned int rgb=parseHex(colorDefault); d.u.cd.value.red=(A_u_char)((rgb>>16)&255);d.u.cd.value.green=(A_u_char)((rgb>>8)&255);d.u.cd.value.blue=(A_u_char)(rgb&255);d.u.cd.value.alpha=255;d.u.cd.dephault=d.u.cd.value;d.uu.id=id;return PF_ADD_PARAM(in_data,-1,&d);
 }
-static PF_Err About(PF_OutData*out){std::snprintf(out->return_msg,sizeof(out->return_msg),"CRT %d.%d\r50 looks - Photoshop-style preset browser and custom controls",CRTPX_MAJOR,CRTPX_MINOR);return PF_Err_NONE;}
+static PF_Err About(PF_OutData*out){std::snprintf(out->return_msg,sizeof(out->return_msg),"CrT %d.%d\r50 looks - Photoshop-style preset browser and custom controls",CRTPX_MAJOR,CRTPX_MINOR);return PF_Err_NONE;}
 static PF_Err GlobalSetup(PF_OutData*out){out->my_version=PF_VERSION(CRTPX_MAJOR,CRTPX_MINOR,CRTPX_BUG,CRTPX_STAGE,CRTPX_BUILD);out->out_flags=PF_OutFlag_DEEP_COLOR_AWARE|PF_OutFlag_CUSTOM_UI;out->out_flags2=PF_OutFlag2_SUPPORTS_THREADED_RENDERING|PF_OutFlag2_SUPPORTS_SMART_RENDER|PF_OutFlag2_FLOAT_COLOR_AWARE;return PF_Err_NONE;}
 static PF_Err ParamsSetup(PF_InData* in_data, PF_OutData* out) {
  A_long registeredParams = 0;
@@ -105,7 +105,7 @@ static PF_Err ParamsSetup(PF_InData* in_data, PF_OutData* out) {
  def.ui_flags = PF_PUI_CONTROL | PF_PUI_DONT_ERASE_CONTROL;
  def.ui_width = 360;
  def.ui_height = 740;
- PF_ADD_NULL("CRT Preset Browser", ID_GALLERY);
+ PF_ADD_NULL("CrT Preset Browser", ID_GALLERY);
  ++registeredParams;
  PF_Err err = PF_Err_NONE;
  PF_ParamDef d;
@@ -172,7 +172,7 @@ static PF_Err DrawPanel(PF_InData* in,PF_OutData* out,PF_ParamDef* params[],PF_E
  if(!err&&ev->effect_win.area==PF_EA_CONTROL){
   fillRect(s,supplier,surface,ox,oy,360,740,.055f,.065f,.08f,1.f);
   fillRect(s,supplier,surface,ox,oy,360,27,.09f,.12f,.15f,1.f);
-  drawText(s,supplier,surface,font,"CRT  /  50 CRT STYLES",ox+10,oy+18,.35f,.92f,.90f);
+  drawText(s,supplier,surface,font,"CrT  /  50 CRT STYLES",ox+10,oy+18,.35f,.92f,.90f);
   const int hoverState=(int)(*ev->contextH)->plugin_state[3];const int hoverIndex=hoverState<0?-1:hoverState/8;
   if(hoverIndex>=0&&hoverIndex<crtpixel_ae_ui::kEffectCount)drawText(s,supplier,surface,font,crtpixel_ae_ui::kEffects[hoverIndex].name,ox+245,oy+18,.76f,.88f,.88f);
   auto* context=*ev->contextH; int selected=selectedEffect(params);

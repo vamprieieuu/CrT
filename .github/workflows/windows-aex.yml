@@ -1,5 +1,5 @@
-name: CRT Windows x64 AEX
-run-name: CRT Windows x64 build #${{ github.run_number }} attempt #${{ github.run_attempt }}
+name: CrT Windows x64 AEX
+run-name: CrT Windows x64 build #${{ github.run_number }} attempt #${{ github.run_attempt }}
 on:
   workflow_dispatch:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: write
 jobs:
   build:
-    name: Build and verify CRT.aex (MSVC x64)
+    name: Build and verify CrT.aex (MSVC x64)
     runs-on: windows-2022
     timeout-minutes: 40
     steps:
@@ -44,24 +44,24 @@ jobs:
         shell: pwsh
         run: |
           & "$env:CRTPX_PROJECT/tools/build_windows.ps1"
-          if ($LASTEXITCODE -ne 0) { throw "CRT Windows build failed: $LASTEXITCODE" }
-          $built = Join-Path $env:CRTPX_PROJECT 'CRT.aex'
-          if (-not (Test-Path $built -PathType Leaf)) { throw 'CRT.aex was not produced.' }
-          Copy-Item -LiteralPath $built -Destination (Join-Path $env:GITHUB_WORKSPACE 'CRT.aex') -Force
+          if ($LASTEXITCODE -ne 0) { throw "CrT Windows build failed: $LASTEXITCODE" }
+          $built = Join-Path $env:CRTPX_PROJECT 'CrT.aex'
+          if (-not (Test-Path $built -PathType Leaf)) { throw 'CrT.aex was not produced.' }
+          Copy-Item -LiteralPath $built -Destination (Join-Path $env:GITHUB_WORKSPACE 'CrT.aex') -Force
       - name: Verify the one-file deliverable
         shell: pwsh
         run: |
-          $aex = Join-Path $env:GITHUB_WORKSPACE 'CRT.aex'
-          if (-not (Test-Path $aex -PathType Leaf)) { throw 'Missing root CRT.aex.' }
-          if ((Get-Item $aex).Length -lt 65536) { throw 'CRT.aex is unexpectedly small.' }
+          $aex = Join-Path $env:GITHUB_WORKSPACE 'CrT.aex'
+          if (-not (Test-Path $aex -PathType Leaf)) { throw 'Missing root CrT.aex.' }
+          if ((Get-Item $aex).Length -lt 65536) { throw 'CrT.aex is unexpectedly small.' }
           Get-FileHash $aex -Algorithm SHA256
       - name: Publish the bare AEX as a GitHub Release asset
         uses: softprops/action-gh-release@v2
         with:
           tag_name: crt-build-${{ github.run_number }}-${{ github.run_attempt }}
-          name: CRT AEX build ${{ github.run_number }}
+          name: CrT AEX build ${{ github.run_number }}
           draft: false
           prerelease: true
           generate_release_notes: false
           fail_on_unmatched_files: true
-          files: CRT.aex
+          files: CrT.aex
