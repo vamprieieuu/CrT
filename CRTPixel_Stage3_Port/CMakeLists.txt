@@ -51,17 +51,15 @@ if(WIN32)
     set(CRTPX_PIPL_RR "${CMAKE_CURRENT_BINARY_DIR}/CRTPixel_PiPL.rr")
     set(CRTPX_PIPL_RRC "${CMAKE_CURRENT_BINARY_DIR}/CRTPixel_PiPL.rrc")
     set(CRTPX_PIPL_RC "${CMAKE_CURRENT_BINARY_DIR}/CRTPixel_PiPL.rc")
+    set(CRTPX_PIPL_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/tools/generate_pipl.ps1")
     add_custom_command(OUTPUT "${CRTPX_PIPL_RC}"
-      COMMAND "${CMAKE_COMMAND}"
-        "-DCL_EXE=${CMAKE_CXX_COMPILER}"
-        "-DAE_HEADERS=${CRTPX_AE_SDK_ROOT}/Headers"
-        "-DPIPL_TOOL=${CRTPX_AE_SDK_ROOT}/Resources/PiPLtool.exe"
-        "-DINPUT_R=${CRTPX_PIPL_R}"
-        "-DOUTPUT_RR=${CRTPX_PIPL_RR}"
-        "-DOUTPUT_RRC=${CRTPX_PIPL_RRC}"
-        "-DOUTPUT_RC=${CRTPX_PIPL_RC}"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/GeneratePiPL.cmake"
-      DEPENDS "${CRTPX_PIPL_R}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/GeneratePiPL.cmake" VERBATIM)
+      COMMAND powershell -NoProfile -ExecutionPolicy Bypass -File "${CRTPX_PIPL_SCRIPT}"
+        -Compiler "${CMAKE_CXX_COMPILER}"
+        -SdkHeaders "${CRTPX_AE_SDK_ROOT}/Headers"
+        -PiPLTool "${CRTPX_AE_SDK_ROOT}/Resources/PiPLtool.exe"
+        -InputR "${CRTPX_PIPL_R}"
+        -OutputRc "${CRTPX_PIPL_RC}"
+      DEPENDS "${CRTPX_PIPL_R}" "${CRTPX_PIPL_SCRIPT}" VERBATIM)
     set_source_files_properties("${CRTPX_PIPL_RC}" PROPERTIES GENERATED TRUE)
     add_library(crtpixel_ae MODULE src/ae/CRTPixelAE.cpp src/ae/AEFX_SuiteHelper.cpp "${CRTPX_AE_SDK_ROOT}/Util/AEGP_SuiteHandler.cpp" "${CRTPX_PIPL_RC}")
     target_include_directories(crtpixel_ae PRIVATE
