@@ -310,7 +310,23 @@ template<class Pixel,class Channel> static PF_Err renderTypedWorld(
     q.red=channel(result.r[i]);q.green=channel(result.g[i]);q.blue=channel(result.b[i]);row[x]=q;}}
  }catch(...){return PF_Err_INTERNAL_STRUCT_DAMAGED;}return PF_Err_NONE;
 }
-static PF_Err Render(PF_InData*in,PF_ParamDef*params[],PF_LayerDef*out){auto*src=reinterpret_cast<PF_EffectWorld*>(&params[P_INPUT]->u.ld);if(PF_WORLD_IS_DEEP(out))return renderTypedWorld<PF_Pixel16,uint16_t>(in,params,src,out,PF_MAX_CHAN16,false);return renderTypedWorld<PF_Pixel8,uint8_t>(in,params,src,out,PF_MAX_CHAN8,false);}
+static PF_Err Render(PF_InData*in,PF_ParamDef*params[],PF_LayerDef*out){
+ auto*src=reinterpret_cast<PF_EffectWorld*>(&params[P_INPUT]->u.ld);
+ if(!src||!out)return PF_Err_BAD_CALLBACK_PARAM;
+ // Do not infer the format from PF_WORLD_IS_DEEP: that flag distinguishes
+ // 8/16-bpc integer worlds only and would misread a 32-bpc float world as 8-bpc.
+ AEFX_SuiteScoper<PF_WorldSuite2> worldSuite(in,kPFWorldSuite,kPFWorldSuiteVersion2,nullptr);
+ PF_PixelFormat srcFormat=PF_PixelFormat_INVALID,dstFormat=PF_PixelFormat_INVALID;
+ PF_Err err=worldSuite->PF_GetPixelFormat(src,&srcFormat);if(err)return err;
+ err=worldSuite->PF_GetPixelFormat(out,&dstFormat);if(err)return err;
+ if(srcFormat!=dstFormat)return PF_Err_BAD_CALLBACK_PARAM;
+ switch(srcFormat){
+  case PF_PixelFormat_ARGB32:return renderTypedWorld<PF_Pixel8,uint8_t>(in,params,src,out,PF_MAX_CHAN8,false);
+  case PF_PixelFormat_ARGB64:return renderTypedWorld<PF_Pixel16,uint16_t>(in,params,src,out,PF_MAX_CHAN16,false);
+  case PF_PixelFormat_ARGB128:return renderTypedWorld<PF_PixelFloat,float>(in,params,src,out,1.f,true);
+  default:return PF_Err_BAD_CALLBACK_PARAM;
+ }
+}
 
 // Smart Render state is per-render, immutable once handed to the render
 // callback, and released by AE. This keeps all parameter snapshots isolated
