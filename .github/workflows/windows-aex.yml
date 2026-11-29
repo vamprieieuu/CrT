@@ -46,22 +46,15 @@ jobs:
           & "$env:CRTPX_PROJECT/tools/build_windows.ps1"
           if ($LASTEXITCODE -ne 0) { throw "CRTPixel Windows build failed: $LASTEXITCODE" }
           $built = Join-Path $env:CRTPX_PROJECT 'CRT.aex'
-          if (-not (Test-Path $built -PathType Leaf)) { throw 'CRTPixel.aex was not produced.' }
-          Copy-Item -LiteralPath $built -Destination (Join-Path $env:GITHUB_WORKSPACE 'CRTPixel.aex') -Force
+          if (-not (Test-Path $built -PathType Leaf)) { throw 'CRT.aex was not produced.' }
+          Copy-Item -LiteralPath $built -Destination (Join-Path $env:GITHUB_WORKSPACE 'CRT.aex') -Force
       - name: Verify the one-file deliverable
         shell: pwsh
         run: |
-          $aex = Join-Path $env:GITHUB_WORKSPACE 'CRTPixel.aex'
-          if (-not (Test-Path $aex -PathType Leaf)) { throw 'Missing root CRTPixel.aex.' }
-          if ((Get-Item $aex).Length -lt 65536) { throw 'CRTPixel.aex is unexpectedly small.' }
+          $aex = Join-Path $env:GITHUB_WORKSPACE 'CRT.aex'
+          if (-not (Test-Path $aex -PathType Leaf)) { throw 'Missing root CRT.aex.' }
+          if ((Get-Item $aex).Length -lt 65536) { throw 'CRT.aex is unexpectedly small.' }
           Get-FileHash $aex -Algorithm SHA256
-      - name: Upload bare AEX build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: CRTPixel-aex-windows-x64
-          path: CRTPixel.aex
-          if-no-files-found: error
-          retention-days: 14
       - name: Publish the bare AEX as a GitHub Release asset
         uses: softprops/action-gh-release@v2
         with:
@@ -71,4 +64,4 @@ jobs:
           prerelease: true
           generate_release_notes: false
           fail_on_unmatched_files: true
-          files: CRTPixel.aex
+          files: CRT.aex
