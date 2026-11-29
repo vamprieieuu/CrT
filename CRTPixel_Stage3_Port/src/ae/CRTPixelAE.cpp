@@ -77,7 +77,7 @@ static PF_Err addHiddenFloat(PF_InData* in_data,PF_ParamDef& d,const char* name,
  return PF_ADD_PARAM(in_data,-1,&d);
 }
 static PF_Err addHiddenColor(PF_InData* in_data,PF_ParamDef& d,const char* name,const char* colorDefault,A_long id) {
- AEFX_CLR_STRUCT(d); d.param_type=PF_Param_COLOR; d.ui_flags=PF_PUI_NO_ECW_UI; PF_STRNNCPY(d.name,name,sizeof(d.name)); unsigned int rgb=parseHex(colorDefault); d.u.cd.value.red=(A_u_char)((rgb>>16)&255);d.u.cd.value.green=(A_u_char)((rgb>>8)&255);d.u.cd.value.blue=(A_u_char)(rgb&255);d.u.cd.value.alpha=255;d.u.cd.dephault=d.u.cd.value;d.uu.id=id;return PF_ADD_PARAM(in,-1,&d);
+ AEFX_CLR_STRUCT(d); d.param_type=PF_Param_COLOR; d.ui_flags=PF_PUI_NO_ECW_UI; PF_STRNNCPY(d.name,name,sizeof(d.name)); unsigned int rgb=parseHex(colorDefault); d.u.cd.value.red=(A_u_char)((rgb>>16)&255);d.u.cd.value.green=(A_u_char)((rgb>>8)&255);d.u.cd.value.blue=(A_u_char)(rgb&255);d.u.cd.value.alpha=255;d.u.cd.dephault=d.u.cd.value;d.uu.id=id;return PF_ADD_PARAM(in_data,-1,&d);
 }
 static PF_Err About(PF_OutData*out){std::snprintf(out->return_msg,sizeof(out->return_msg),"CRTPixel Native %d.%d\r50 looks - Photoshop-style preset browser and custom controls",CRTPX_MAJOR,CRTPX_MINOR);return PF_Err_NONE;}
 static PF_Err GlobalSetup(PF_OutData*out){out->my_version=PF_VERSION(CRTPX_MAJOR,CRTPX_MINOR,CRTPX_BUG,CRTPX_STAGE,CRTPX_BUILD);out->out_flags=PF_OutFlag_DEEP_COLOR_AWARE|PF_OutFlag_CUSTOM_UI;out->out_flags2=PF_OutFlag2_SUPPORTS_THREADED_RENDERING|PF_OutFlag2_SUPPORTS_SMART_RENDER|PF_OutFlag2_FLOAT_COLOR_AWARE;return PF_Err_NONE;}
