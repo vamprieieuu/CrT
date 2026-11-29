@@ -1,0 +1,11 @@
+/build/
+/build-asan/
+/build-windows-x64/
+*.aex
+*.dll
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.bsc

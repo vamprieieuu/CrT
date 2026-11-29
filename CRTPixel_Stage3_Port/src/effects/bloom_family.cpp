@@ -1,0 +1,71 @@
+#include "crtpixel/effects/bloom_family.hpp"
+#include "crtpixel/effects_common.hpp"
+#include "crtpixel/display.hpp"
+#include "crtpixel/signal.hpp"
+#include "crtpixel/structures.hpp"
+#include <algorithm>
+#include <array>
+#include <cmath>
+namespace crtpixel::effects {
+namespace {
+using Stops=std::vector<std::array<double,4>>;
+const Stops spectral{{0,.02,0,.08},{.25,.25,.05,.75},{.45,.95,.1,.55},{.65,1,.5,.1},{.82,.3,.95,.8},{1,.72,.95,1}};
+const Stops electric{{0,0,0,.03},{.25,0,.08,.45},{.5,.02,.38,1},{.75,.15,.78,1},{.9,.6,.95,1},{1,.92,1,1}};
+const Stops arcade{{0,.02,0,.02},{.3,.55,0,.12},{.55,1,.1,.25},{.72,.05,.85,.75},{.88,.4,1,.9},{1,.95,1,1}};
+const Stops thermal{{0,0,0,.02},{.18,.12,0,.35},{.36,.55,0,.5},{.52,.95,.08,.12},{.68,1,.45,0},{.84,1,.85,.15},{1,1,1,.85}};
+const Stops acid{{0,.02,0,.03},{.22,.4,0,.42},{.42,.85,.05,.6},{.58,.2,.75,.1},{.76,.55,1,.1},{1,.95,1,.75}};
+const Stops sunset{{0,.02,0,.06},{.22,.22,.04,.4},{.42,.8,.22,.32},{.6,1,.52,.2},{.8,1,.78,.42},{1,1,.95,.8}};
+const Stops ultraviolet{{0,0,0,.02},{.35,.22,.02,.55},{.6,.55,.12,.95},{.8,.85,.45,1},{1,1,.9,1}};
+const Stops halftoneLut{{0,0,0,0},{.3,.8,.05,.55},{.55,1,.35,.1},{.75,.1,.8,1},{1,.85,1,1}};
+const Stops trails{{0,0,0,.03},{.3,.1,.05,.5},{.55,.85,.15,.7},{.78,.25,.8,1},{1,.75,.9,1}};
+const Stops dither{{0,0,0,0},{.4,.3,.34,.44},{.75,.78,.82,.88},{1,1,.98,.94}};
+const Stops& palette(BloomLook k){switch(k){case BloomLook::Prism:return spectral;case BloomLook::Electric:return electric;case BloomLook::Arcade:return arcade;case BloomLook::Thermal:return thermal;case BloomLook::Acid:return acid;case BloomLook::Sunset:return sunset;case BloomLook::SpectralEdge:return ultraviolet;case BloomLook::Halftone:return halftoneLut;case BloomLook::BeamTrails:return trails;case BloomLook::Dither:return dither;}return spectral;}
+bool hasPalette(BloomLook k){return k!=BloomLook::Arcade&&k!=BloomLook::SpectralEdge&&k!=BloomLook::Halftone;}
+double roll(double v,double start,double limit){return v<=start?v:start+(limit-start)*(1-std::exp(-(v-start)/(limit-start)));}
+double meanLight(const Image&im){double sl=0,sa=0;for(size_t i=0;i<im.size();i+=2){sl+=.299*im.r[i]+.587*im.g[i]+.114*im.b[i];sa+=im.a[i];}return sa>0?sl/sa:0;}
+void protectHighlights(Image&im,double start,double limit){for(size_t i=0;i<im.size();i++){double a=im.a[i];if(a<=0)continue;double m=std::max({im.r[i],im.g[i],im.b[i]})/a;if(m<=start)continue;double k=roll(m,start,limit)/m;im.r[i]*=(float)k;im.g[i]*=(float)k;im.b[i]*=(float)k;}}
+void mapPalette(Image&im,const Context&ctx,const std::vector<float>&lut,const BloomFamilyOptions&p){double sc=ctx.ink?0:std::clamp(p.sourceColor/100.0,0.0,1.0),hs=p.hue/120.0,gain=p.phosphorBright/100.0;for(size_t i=0;i<im.size();i++){double a=im.a[i];if(a<=0)continue;double r=im.r[i]/a,g=im.g[i]/a,b=im.b[i]/a,y=std::min(1.5,.299*r+.587*g+.114*b),e=roll(y*gain,.75,1.15)*a;if(ctx.ink){im.r[i]=im.g[i]=im.b[i]=(float)e;continue;}int t=std::clamp((int)std::lround((roll(y,.7,1)+hs)*255),0,255)*3;double cr=lut[(size_t)t]*e,cg=lut[(size_t)t+1]*e,cb=lut[(size_t)t+2]*e;if(sc>0){double k=e/std::max(1e-3,y)*.85;cr+=(r*k-cr)*sc;cg+=(g*k-cg)*sc;cb+=(b*k-cb)*sc;}im.r[i]=(float)cr;im.g[i]=(float)cg;im.b[i]=(float)cb;}}
+void addGlow(Image&im,const Image&glow,const Context&ctx,const BloomFamilyOptions&p,std::array<double,3>spread,std::array<double,3>tint={1,1,1},double tintMix=0,double radiusScale=1,double intensityScale=1,double threshold=-1,std::vector<double>radii={},std::vector<double>weights={}){BloomOptions b;b.threshold=threshold>=0?threshold:.15+(p.threshold/100.0)*.8;b.knee=.3;b.radius=p.bloomRadius*ctx.unit*ctx.scale*radiusScale;b.intensity=ctx.glow*p.bloom/100.0*1.6*intensityScale;b.channelSpread=spread;b.tint=tint;b.tintMix=tintMix;b.radii=radii.empty()?std::vector<double>{.3,1,2.6}:radii;b.weights=weights.empty()?std::vector<double>{.5,.35,.25}:weights;Image src=glow;bloom(im,src,b);}
+void edgeLight(Image&im,const Context&ctx,double amount,double width,bool rainbow=false,double hue=0,double interior=.5){
+ auto L=luma(im);const double sigma=std::max(.5,width*ctx.unit*ctx.scale);auto Lb=blur(L,im.w,im.h,sigma,sigma);const double k=ctx.scale*ctx.unit*.5*3.2;
+ const double keep=rainbow?(ctx.shapeSignal?.6+(interior*.4):ctx.opaque?interior*.9:.35+interior*.6):.35+interior*.65;
+ for(int y=0;y<im.h;y++){const int y0=std::max(0,y-1)*im.w,y1=std::min(im.h-1,y+1)*im.w;for(int x=0;x<im.w;x++){const size_t i=(size_t)y*im.w+x;const double gx=(Lb[(size_t)y*im.w+std::min(im.w-1,x+1)]-Lb[(size_t)y*im.w+std::max(0,x-1)])*k,gy=(Lb[(size_t)y1+x]-Lb[(size_t)y0+x])*k,mag=std::min(1.0,std::sqrt(gx*gx+gy*gy));if(mag<=0)continue;const double m=mag*amount/100.0*(rainbow?1.5:1.4)*im.a[i];if(rainbow){double h=std::atan2(gy,gx)/(2*3.141592653589793)+.5+hue/100.0;h-=std::floor(h);double xh=h*6;int j=(int)xh;double f=xh-j,q=1-f;std::array<double,3>c{};switch(j%6){case 0:c={1,f,0};break;case 1:c={q,1,0};break;case 2:c={0,1,f};break;case 3:c={0,q,1};break;case 4:c={f,0,1};break;default:c={1,0,q};}im.r[i]=im.r[i]*keep+m*(.25+c[0]);im.g[i]=im.g[i]*keep+m*(.25+c[1]);im.b[i]=im.b[i]*keep+m*(.25+c[2]);}else{im.r[i]=im.r[i]*keep+m*.35;im.g[i]=im.g[i]*keep+m*.8;im.b[i]=im.b[i]*keep+m;}}}
+}
+void orderedDither(Image&im,const Context&ctx,double cell){static const int bayer[4][4]={{0,8,2,10},{12,4,14,6},{3,11,1,9},{15,7,13,5}};auto L=luma(im);double c=std::max(1.0,cell*ctx.unit*ctx.scale);for(int y=0;y<im.h;y++)for(int x=0;x<im.w;x++){size_t i=(size_t)y*im.w+x;double t=(bayer[(y/(int)c)%4][(x/(int)c)%4]+.5)/16.0,v=L[i],q=v>=t?std::max(v,.22):v*.08,a=im.a[i];im.r[i]=(float)(q*a);im.g[i]=(float)(q*a);im.b[i]=(float)(q*a);}}
+void renderHalftone(Image&im,const Context&ctx,double pitch,double size){auto src=im;double P=std::max(1.0,pitch*ctx.unit),foot=1/ctx.scale;int ns=std::min(6,std::max(1,(int)std::ceil((foot/P)*5)));double soft=std::max(foot*.6,P*.06),maxR=P*.62*(size/100.0);auto L=blur(luma(src),im.w,im.h,std::max(.5,P*.35*ctx.scale),std::max(.5,P*.35*ctx.scale)),A=blur(src.a,im.w,im.h,std::max(.5,P*.35*ctx.scale),std::max(.5,P*.35*ctx.scale));for(int y=0;y<im.h;y++)for(int x=0;x<im.w;x++){size_t i=(size_t)y*im.w+x;double a=im.a[i];if(a<=0)continue;double v=A[i]>1e-4?std::min(1.2,(double)L[i]/A[i]):0,R=maxR*std::sqrt(std::max(0.0,v)),cov=0;for(int j=0;j<ns;j++){double Y=ctx.originY+(y+(j+.5)/ns)/ctx.scale;int row=(int)std::floor(Y/P);double cy=(row+.5)*P,off=(row&1)*.5*P;for(int k=0;k<ns;k++){double X=ctx.originX+(x+(k+.5)/ns)/ctx.scale-off,cx=(std::floor(X/P)+.5)*P,d=std::hypot(X-cx,Y-cy);cov+=1-smoothstep((float)(R-soft),(float)(R+soft),(float)d);}}cov/=ns*ns;double l=.299*im.r[i]+.587*im.g[i]+.114*im.b[i],f=l>1e-5?(cov*a*1.15)/std::max(l,.02*a):0;im.r[i]*=(float)f;im.g[i]*=(float)f;im.b[i]*=(float)f;}}
+std::array<float,3> blackTint(BloomLook k){switch(k){case BloomLook::Prism:return hexToRgb("#1a0d36");case BloomLook::Electric:return hexToRgb("#020a2a");case BloomLook::Arcade:return hexToRgb("#0a0614");case BloomLook::Thermal:return hexToRgb("#14002a");case BloomLook::Acid:return hexToRgb("#1e0024");case BloomLook::Sunset:return hexToRgb("#1f0a3a");case BloomLook::SpectralEdge:return hexToRgb("#06041a");case BloomLook::Halftone:return hexToRgb("#0d0620");case BloomLook::BeamTrails:return hexToRgb("#0a0526");case BloomLook::Dither:return hexToRgb("#0c0c12");}return{.1f,.05f,.15f};}
+}
+double bloomFamilyMargin(BloomLook k,const BloomFamilyOptions&p,const Context&ctx){double factor=k==BloomLook::Sunset?20:(k==BloomLook::Prism?16:13.5),extra=k==BloomLook::BeamTrails?p.trail*4:0;return(p.bloomRadius*factor+4+extra)*ctx.unit;}
+Image renderBloomFamily(BloomLook k,const Image&source,const Context&ctx,const BloomFamilyOptions&p){
+ source.validate();Image im=source;const int w=im.w,h=im.h;const size_t n=im.size();const double U=ctx.unit,s=ctx.scale;
+ // Exact common Color Bloom signal stage: detail glow, adaptive exposure/tone,
+ // palette map, composite artifacts, beam softness, convergence and fringing.
+ if(p.edgeGlow>0){double amt=p.edgeGlow/100.0*1.8,sg=4*U*s;for(auto*pl:{&im.r,&im.g,&im.b}){auto bl=blur(*pl,w,h,sg,sg);for(size_t i=0;i<n;i++){double v=(*pl)[i]+amt*((*pl)[i]-bl[i]);(*pl)[i]=(float)std::max(0.0,ctx.shapeSignal?std::min((double)im.a[i],v):v);}}}
+ double lift=1-smoothstep(.18f,.5f,(float)meanLight(source));if(!ctx.shapeSignal){ColorAdjust ca;ca.contrast=(p.contrast/100.0)*.9;ca.brightness=(p.brightness/100.0)*.7*(.4+.6*lift);ca.black=(p.black/100.0)*.8;ca.saturation=hasPalette(k)?0:(p.saturation/100.0)*1.2;ca.pivot=.38;ca.gain=1+(p.exposure/100.0)*1.5*(ctx.ink?.25:1)*(.2+.8*lift);colorAdjust(im,ca);protectHighlights(im,.72,1.08);}
+ if(hasPalette(k))mapPalette(im,ctx,paletteLut(palette(k)),p);
+ switch(k){case BloomLook::Electric:edgeLight(im,ctx,p.rim,1.2,false,0,p.interior/100.0);break;case BloomLook::Acid:{SignalOptions so;so.intensity=p.drift/100.0;so.displace=.3;so.tearAmount=.25;so.tearFreq=p.driftFreq/100.0;so.fragSize=.3;so.duplicate=.1;so.jitter=.1;so.wave=.1;so.waveFreq=4;so.rgb=.4;so.variation=.6;so.opaque=ctx.opaque;auto f=buildSignalField(ctx,w,h,so);im=warpSignal(im,ctx,f,so);double len=p.smear/100.0*14*U*s;auto r=smearRows(im.r,w,h,len,1),g=smearRows(im.g,w,h,len,1),b=smearRows(im.b,w,h,len,1);double a=p.smear/100.0*.55;for(size_t i=0;i<n;i++){im.r[i]=(float)(im.r[i]*(1-a*.5)+r[i]*a);im.g[i]=(float)(im.g[i]*(1-a*.2)+g[i]*a*.4);im.b[i]=(float)(im.b[i]*(1-a*.5)+b[i]*a);}}break;case BloomLook::SpectralEdge:edgeLight(im,ctx,p.edge,p.edgeWidth,true,p.hueTurn,p.interior/100.0);break;case BloomLook::Halftone:renderHalftone(im,ctx,p.pitch,p.dotSize);break;case BloomLook::Dither:orderedDither(im,ctx,p.cell);break;default:break;}
+ if(p.artifacts>0||p.bleed>0){CompositeOptions co;co.artifact=p.artifacts/100.0*1.8;co.bleed=p.bleed/100.0*5;co.shift=p.bleed/100.0*2;co.sub=8;applyComposite(im,ctx,co);}
+ applyBeamSoftness(im,ctx,p.softness/100.0*6,.7);if(p.rgb>0){double d=p.rgb*U*s;im.r=shiftPlane(im.r,w,h,-d,0,!ctx.opaque);im.b=shiftPlane(im.b,w,h,d,0,!ctx.opaque);}if(p.chromatic>0){double v=p.chromatic/100.0*.012;im.r=scalePlane(im.r,w,h,v,!ctx.opaque);im.b=scalePlane(im.b,w,h,-v,!ctx.opaque);}
+ // Preserve the signal-stage image for blooms; the display branch is a separate copy.
+ Image glowSource=im;
+ // Display stage: structure, scanlines, shadow-weighted analog grain, diffusion.
+ switch(k){case BloomLook::Prism:case BloomLook::Thermal:case BloomLook::Sunset:case BloomLook::SpectralEdge:{PhosphorOptions m;m.type="slot";m.size=3;m.strength=p.maskStrength/100.0;m.compensate=.85;applyPhosphorMask(im,ctx,m);break;}case BloomLook::Arcade:{PhosphorOptions m;m.type="shadow";m.size=p.maskSize;m.strength=p.maskStrength/100.0;m.compensate=.92;applyPhosphorMask(im,ctx,m);break;}default:break;}
+ ScanlineOptions sl;sl.spacing=std::max(1.2,p.spacing);sl.thickness=.55;sl.strength=p.scan/100.0;applyScanlines(im,ctx,sl);GrainOptions gn;gn.amount=p.noise/100.0;gn.size=p.grainSize;gn.chroma=.5;gn.distribution=1;gn.streak=3;applyGrain(im,ctx,gn);applyDiffuse(im,ctx,p.softness/100.0*3.5,.55);
+ // Layered look-specific bloom/halation. The source display image is kept
+ // separate from the signal image exactly as in the JS build() memo stages.
+ Image glow=glowSource;std::array<double,3> spread={1.35,1,.8},tint={1,1,1};double tintMix=0;
+ switch(k){case BloomLook::Prism:spread={1.7,1,.6};break;case BloomLook::Electric:spread={.8,1,1.3};tint={.15,.55,1};tintMix=.5;break;case BloomLook::Arcade:spread={1.1,1,.95};break;case BloomLook::Thermal:spread={1.4,1,.7};tint={1,.15,.05};tintMix=.75;break;case BloomLook::Acid:spread={1.5,1,1.3};tint={.45,1,.1};tintMix=.35;break;case BloomLook::Sunset:spread={1.25,1,.85};tint={1,.62,.42};tintMix=.35;break;case BloomLook::SpectralEdge:spread={1.3,1,.85};break;case BloomLook::Halftone:spread={1.3,1,.85};break;case BloomLook::BeamTrails:spread={1.3,1,.8};break;case BloomLook::Dither:spread={1.05,1,1.1};tint={.85,.88,1};tintMix=.5;break;}
+ if(p.bloom>0)addGlow(im,glow,ctx,p,spread,tint,tintMix);
+ if(p.halation>0){std::array<double,3> htint={1,1,1};double hmix=0,th=.3;if(k==BloomLook::Electric){htint={.05,.3,1};hmix=.7;th=.2;}BloomOptions hb;hb.threshold=th;hb.knee=.3;hb.radius=p.bloomRadius*U*s*2.5;hb.intensity=ctx.glow*(p.halation/100.0)*.65;hb.radii={1,1.8};hb.weights={.6,.4};hb.tint=htint;hb.tintMix=hmix;Image hsrc=glow;bloom(im,hsrc,hb);}
+ if(k==BloomLook::Prism&&p.prism>0){BloomOptions b;b.threshold=.35;b.knee=.3;b.radius=p.bloomRadius*U*s*1.8;b.intensity=ctx.glow*(p.prism/100.0)*.9;b.radii={.6,1.6};b.weights={.5,.5};b.channelSpread={.55,1.05,1.9};Image src=glow;bloom(im,src,b);}
+ if(k==BloomLook::Sunset&&p.ring>0){BloomOptions b;b.threshold=.3;b.knee=.25;b.radius=p.bloomRadius*U*s*1.4;b.intensity=ctx.glow*(p.ring/100.0)*.8;b.radii={.8,1.6};b.weights={.55,.45};b.tint={1,.08,.04};b.tintMix=.9;Image src=glow;bloom(im,src,b);}
+ if(k==BloomLook::BeamTrails&&p.trail>0&&p.trailAmt>0){
+  BloomOptions brightOptions;brightOptions.threshold=.1+(p.trailThreshold/100.0)*.8;brightOptions.knee=.3;auto bright=bloomBright(glow,brightOptions);
+  const std::array<double,3> spectralSpread={1.5,1.0,.6};std::array<std::vector<float>,3> trailPlanes;
+  for(int c=0;c<3;c++){const double length=std::max(.5,p.trail*1.6*spectralSpread[c]*U*s),decay=std::exp(-1.0/length),gain=1.0-decay;trailPlanes[c].assign(n,0.f);for(int y=0;y<h;y++){double acc=0;const size_t row=(size_t)y*w;for(int x=0;x<w;x++){const size_t i=row+x;acc=acc*decay+bright[c][i]*gain;trailPlanes[c][i]=(float)acc;}}}
+  const double gain=ctx.glow*(p.trailAmt/100.0)*1.3;for(size_t i=0;i<n;i++){im.r[i]+=(float)(trailPlanes[0][i]*gain);im.g[i]+=(float)(trailPlanes[1][i]*gain);im.b[i]+=(float)(trailPlanes[2][i]*gain);if(!ctx.opaque){double m=std::max({(double)trailPlanes[0][i],(double)trailPlanes[1][i],(double)trailPlanes[2][i]})*gain;if(m>im.a[i])im.a[i]=(float)std::min(1.0,m);}}
+ }
+ if(p.tintAmount>0&&!ctx.ink){auto t=blackTint(k);double a=p.tintAmount/100.0*.9;for(size_t i=0;i<n;i++){double al=im.a[i];if(al<=0)continue;double l=std::max({im.r[i],im.g[i],im.b[i]}),d=(1-l)*(1-l)*a*al;im.r[i]+=t[0]*d;im.g[i]+=t[1]*d;im.b[i]+=t[2]*d;}}
+ ScreenShapeOptions sh;sh.vignette=p.vignette/100.0;sh.opaque=ctx.opaque;applyScreenShape(im,ctx,sh);double spillAmt=k==BloomLook::Arcade?.45:.22;spill(im,spillAmt);shoulder(im,k==BloomLook::Arcade?.82:.8);return im;
+}
+}

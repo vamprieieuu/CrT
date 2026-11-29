@@ -1,0 +1,11 @@
+#include "crtpixel/overlays.hpp"
+#include <algorithm>
+#include <cmath>
+namespace crtpixel { namespace { double fract(double x){return x-std::floor(x);} }
+std::vector<float> hudBlocks(const Context&ctx,int w,int h,const std::vector<float>&dark,const HudOptions&o){std::vector<float> out(size_t(w)*h,0);if(o.amount<=0||dark.size()!=out.size()||o.cell<=0)return out;double dot=std::max(1.2,o.cell/14),foot=1/ctx.scale;
+ for(int y=0;y<h;y++){double Y=ctx.originY+(y+.5)/ctx.scale;int cy=int(std::floor(Y/o.cell));for(int x=0;x<w;x++){int i=y*w+x;if(dark[i]<=.02)continue;double X=ctx.originX+(x+.5)/ctx.scale;int cx=int(std::floor(X/(o.cell*2)));if(hash2(cx,cy,o.seed)>o.density)continue;double u=X/(o.cell*2)-cx,v=Y/o.cell-cy,bw=.35+.6*hash2(cx,cy,o.seed+1),bh=.3+.5*hash2(cx,cy,o.seed+2),u0=hash2(cx,cy,o.seed+3)*(1-bw),v0=hash2(cx,cy,o.seed+4)*(1-bh);if(u<u0||u>u0+bw||v<v0||v>v0+bh)continue;double kind=hash2(cx,cy,o.seed+5),m=0;
+ if(foot>dot*.8)m=kind<.5?.3:.45;else if(kind<.5){double fx=fract(X/dot)-.5,fy=fract(Y/dot)-.5;m=1-smoothstep(.18,.32,std::sqrt(fx*fx+fy*fy));}else{double fy=std::abs(fract(Y/(dot*1.6))-.5)*2;m=(1-smoothstep(.35,.6,fy))*(hash2(int(std::floor(X/(dot*4))),int(std::floor(Y/(dot*1.6))),o.seed)<.7?1:.1);}out[i]=float(m*dark[i]*o.amount*(.45+.55*hash2(cx,cy,o.seed+6)));}}
+ return out;}
+void prismFlares(Image&im,const Context&ctx,const PrismOptions&o){if(o.amount<=0||o.count<=0||o.length<=0)return;for(int k=0;k<o.count;k++){double cx=im.w*(.1+.8*hash2(k,1,o.seed)),cy=im.h*(.15+.7*hash2(k,2,o.seed)),ang=-.9+.5*hash2(k,3,o.seed),L=o.length*(.6+.8*hash2(k,4,o.seed)),wd=L*.12,ca=std::cos(ang),sa=std::sin(ang);int x0=std::max(0,int(std::floor((cx-L)*ctx.scale))),x1=std::min(im.w,int(std::ceil((cx+L)*ctx.scale))),y0=std::max(0,int(std::floor((cy-L)*ctx.scale))),y1=std::min(im.h,int(std::ceil((cy+L)*ctx.scale)));
+ for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++){double xd=(x+.5)/ctx.scale-cx,yd=(y+.5)/ctx.scale-cy,t=(xd*ca+yd*sa)/L,q=(-xd*sa+yd*ca)/wd;if(std::abs(t)>1||std::abs(q)>2.5)continue;double g=std::exp(-q*q)*(1-t*t)*o.amount,sp=(q+2.5)/5;int i=y*im.w+x;im.r[i]+=float(g*std::max(0.0,1-std::abs(sp-.25)*3.2));im.g[i]+=float(g*std::max(0.0,1-std::abs(sp-.5)*3.2));im.b[i]+=float(g*std::max(0.0,1-std::abs(sp-.75)*3.2));}}}
+}

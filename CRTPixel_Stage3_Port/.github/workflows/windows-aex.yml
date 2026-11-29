@@ -1,0 +1,48 @@
+name: CRTPixel Windows x64 AEX Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - build/windows-aex
+    paths:
+      - 'CRTPixel_Source_*.zip'
+      - '.github/workflows/windows-aex.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Expand the staged source archive
+        shell: pwsh
+        run: |
+          $archive = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Filter 'CRTPixel_Source_*.zip' -File | Select-Object -First 1
+          if (-not $archive) {
+            throw 'Missing CRTPixel_Source_*.zip. Add the CRTPixel source archive to the root of branch build/windows-aex.'
+          }
+          Expand-Archive -LiteralPath $archive.FullName -DestinationPath $env:GITHUB_WORKSPACE -Force
+          $sourceRoot = Join-Path $env:GITHUB_WORKSPACE 'CRTPixel_Stage3_Port'
+          if (-not (Test-Path (Join-Path $sourceRoot 'CMakeLists.txt'))) {
+            throw 'The archive does not contain CRTPixel_Stage3_Port/CMakeLists.txt.'
+          }
+          "CRTPX_SOURCE_ROOT=$sourceRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - uses: lukka/get-cmake@latest
+      - name: Clean MSVC x64 build, PiPL generation and tests
+        shell: pwsh
+        run: '& "$env:CRTPX_SOURCE_ROOT/tools/build_windows.ps1"'
+      - name: Publish the raw AEX as a draft release asset (no ZIP wrapper)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $aex = Join-Path $env:CRTPX_SOURCE_ROOT 'CRTPixel.aex'
+          if (-not (Test-Path $aex)) { throw 'Build completed without producing CRTPixel.aex.' }
+          $tag = "ci-build-${{ github.run_number }}-${{ github.run_attempt }}"
+          gh release create $tag "$aex" --draft --prerelease --title "CRTPixel AEX build ${{ github.run_number }}" --notes "Automated Windows x64 MSVC build. The release asset is the raw CRTPixel.aex file. Build run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
