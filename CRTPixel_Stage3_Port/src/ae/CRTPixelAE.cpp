@@ -1,3 +1,7 @@
+#if defined(_WIN32) && !defined(NOMINMAX)
+#define NOMINMAX
+#endif
+
 #include "AEConfig.h"
 #include "entry.h"
 #include "AE_Effect.h"
@@ -29,6 +33,12 @@
 #include <type_traits>
 #ifdef AE_OS_WIN
 #include <windows.h>
+#ifdef min
+#undef min
+#endif
+#ifdef max
+#undef max
+#endif
 #include <commdlg.h>
 #endif
 
