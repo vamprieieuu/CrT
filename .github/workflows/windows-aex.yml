@@ -1,5 +1,5 @@
-name: CRTPixel Windows x64 AEX
-run-name: CRTPixel Windows x64 build #${{ github.run_number }} attempt #${{ github.run_attempt }}
+name: CRT Windows x64 AEX
+run-name: CRT Windows x64 build #${{ github.run_number }} attempt #${{ github.run_attempt }}
 on:
   workflow_dispatch:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: write
 jobs:
   build:
-    name: Build and verify CRTPixel.aex (MSVC x64)
+    name: Build and verify CRT.aex (MSVC x64)
     runs-on: windows-2022
     timeout-minutes: 40
     steps:
@@ -23,7 +23,7 @@ jobs:
         with:
           arch: x64
       - uses: lukka/get-cmake@latest
-      - name: Verify checked-in CRTPixel source and AE SDK
+      - name: Verify checked-in CRT source and AE SDK
         shell: pwsh
         run: |
           $project = Join-Path $env:GITHUB_WORKSPACE 'CRTPixel_Stage3_Port'
@@ -45,7 +45,7 @@ jobs:
         run: |
           & "$env:CRTPX_PROJECT/tools/build_windows.ps1"
           if ($LASTEXITCODE -ne 0) { throw "CRTPixel Windows build failed: $LASTEXITCODE" }
-          $built = Join-Path $env:CRTPX_PROJECT 'CRTPixel.aex'
+          $built = Join-Path $env:CRTPX_PROJECT 'CRT.aex'
           if (-not (Test-Path $built -PathType Leaf)) { throw 'CRTPixel.aex was not produced.' }
           Copy-Item -LiteralPath $built -Destination (Join-Path $env:GITHUB_WORKSPACE 'CRTPixel.aex') -Force
       - name: Verify the one-file deliverable
@@ -65,8 +65,8 @@ jobs:
       - name: Publish the bare AEX as a GitHub Release asset
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: crtpixel-build-${{ github.run_number }}-${{ github.run_attempt }}
-          name: CRTPixel AEX build ${{ github.run_number }}
+          tag_name: crt-build-${{ github.run_number }}-${{ github.run_attempt }}
+          name: CRT AEX build ${{ github.run_number }}
           draft: false
           prerelease: true
           generate_release_notes: false

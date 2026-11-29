@@ -12,14 +12,14 @@ From a Developer PowerShell opened at the project root:
 ./tools/build_windows.ps1
 ```
 
-The script configures x64 MSVC, builds the AEX and native tests, runs CTest, and copies the plug-in to the project root as `CRTPixel.aex`.
+The script configures x64 MSVC, builds the AEX and native tests, runs CTest, and copies the plug-in to the project root as `CRT.aex`.
 
-The workflow `.github/workflows/windows-aex.yml` performs the same Windows build in GitHub Actions and uploads `CRTPixel-Windows-x64-AEX` as an artifact.
+The workflow `.github/workflows/windows-aex.yml` performs the same Windows build in GitHub Actions and uploads `CRT-Windows-x64-AEX` as an artifact.
 
 ## Current adapter scope
 
-- One native effect entry named **CRTPixel Native**.
-- A Drawbot custom Effect Controls panel with all 50 original CRTPixel JPEG thumbnails visible simultaneously in a 7-column grid. Clicking a thumbnail selects the corresponding renderer.
+- One native effect entry named **CRT**.
+- A Drawbot custom Effect Controls panel with all 50 original CRT JPEG thumbnails visible simultaneously in a 7-column grid. Clicking a thumbnail selects the corresponding renderer.
 - The selected effect displays its original section order and control order from `catalog/effects.catalog.json`.
 - All 1,564 control instances map to 182 typed parameter slots (the source reuses the `structure` ID as both a slider and a select, so those are separate slots).
 - Slider ranges, steps, units, defaults, select option keys/labels, and color defaults are loaded per effect. Slider controls support click/drag, selects open an option list, and color controls open the Windows color picker.
