@@ -55,6 +55,13 @@ jobs:
           if (-not (Test-Path $aex -PathType Leaf)) { throw 'Missing root CrT.aex.' }
           if ((Get-Item $aex).Length -lt 65536) { throw 'CrT.aex is unexpectedly small.' }
           Get-FileHash $aex -Algorithm SHA256
+      - name: Upload CrT.aex to GitHub Actions artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CrT-aex
+          path: CrT.aex
+          if-no-files-found: error
+          retention-days: 30
       - name: Publish the bare AEX as a GitHub Release asset
         uses: softprops/action-gh-release@v2
         with:
